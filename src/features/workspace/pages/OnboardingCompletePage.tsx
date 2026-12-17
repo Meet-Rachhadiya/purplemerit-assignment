@@ -84,9 +84,18 @@ export function OnboardingCompletePage({ mode }: OnboardingCompletePageProps) {
               Continue to Dashboard Preview
             </Button>
           ) : (
-            <Button type="button" onClick={() => navigate('/onboarding/profile')}>
-              Edit Profile
-            </Button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+              <Button type="button" onClick={() => navigate('/onboarding/website')}>
+                Customize Website
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => navigate('/onboarding/profile')}
+              >
+                Edit Profile
+              </Button>
+            </div>
           )}
         </div>
       </div>

@@ -1,5 +1,13 @@
 export type AuthChannel = 'email' | 'phone';
 
+export type WebsiteThemeColor = 'purple' | 'charcoal' | 'orange' | 'red';
+export type WebsiteFontFamily = 'Geist' | 'Figtree' | 'DM Sans' | 'Urbanist';
+
+export interface WebsiteAppearance {
+  color: WebsiteThemeColor;
+  font: WebsiteFontFamily;
+}
+
 export interface CreatorProfile {
   firstName: string;
   lastName: string;
@@ -15,6 +23,7 @@ export interface AuthUser {
   profileCompleted: boolean;
   websiteConfigured: boolean;
   profile?: CreatorProfile;
+  websiteAppearance?: WebsiteAppearance;
 }
 
 export interface PendingAuthState {

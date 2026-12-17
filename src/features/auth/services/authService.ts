@@ -1,5 +1,5 @@
 import { apiClient } from '../../../services/apiClient';
-import type { AuthUser, CreatorProfile } from '../../../types/auth';
+import type { AuthUser, CreatorProfile, WebsiteAppearance } from '../../../types/auth';
 
 interface MockAccountRecord {
   id: string;
@@ -259,6 +259,29 @@ export const authService = {
       }),
       profileCompleted: true,
       profile: { ...profile, username: normalizedUsername },
+    };
+
+    localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(updatedUser));
+    return updatedUser;
+  },
+
+  async saveWebsiteAppearance(userId: string, appearance: WebsiteAppearance): Promise<AuthUser> {
+    await delay(250);
+    const accounts = loadAccounts();
+    const updatedAccounts = accounts.map((acc) =>
+      acc.id === userId ? { ...acc, websiteConfigured: true } : acc
+    );
+    saveAccounts(updatedAccounts);
+
+    const currentSession = this.getStoredUser();
+    const updatedUser: AuthUser = {
+      ...(currentSession ?? {
+        id: userId,
+        isNewUser: false,
+        profileCompleted: true,
+      }),
+      websiteConfigured: true,
+      websiteAppearance: appearance,
     };
 
     localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(updatedUser));

@@ -7,6 +7,7 @@ import { OtpVerificationPage } from '../features/auth/pages/OtpVerificationPage'
 import { ResetPasswordRequestPage } from '../features/auth/pages/ResetPasswordRequestPage';
 import { LandingPage } from '../features/landing/pages/LandingPage';
 import { ProfileCompletionPage } from '../features/profile/pages/ProfileCompletionPage';
+import { WebsiteCustomizePage } from '../features/website/pages/WebsiteCustomizePage';
 import { OnboardingCompletePage } from '../features/workspace/pages/OnboardingCompletePage';
 
 export function AppRouter() {
@@ -20,7 +21,7 @@ export function AppRouter() {
       <Route path="/auth/check-inbox" element={<CheckInboxPage />} />
       <Route path="/auth/otp" element={<OtpVerificationPage />} />
       <Route path="/onboarding/profile" element={<ProfileCompletionPage />} />
-      <Route path="/onboarding/website" element={<OnboardingCompletePage mode="website" />} />
+      <Route path="/onboarding/website" element={<WebsiteCustomizePage />} />
       <Route path="/dashboard" element={<OnboardingCompletePage mode="dashboard" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
