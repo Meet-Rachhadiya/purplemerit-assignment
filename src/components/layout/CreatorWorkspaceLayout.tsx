@@ -16,6 +16,10 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  GlobalCallNotification,
+  type NotificationMode,
+} from '../../features/bookings/components/GlobalCallNotification';
 import { useAuthSession } from '../../hooks/useAuthSession';
 
 interface CreatorWorkspaceLayoutProps {
@@ -53,6 +57,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
   const { user, logout } = useAuthSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [notificationMode, setNotificationMode] = useState<NotificationMode>('none');
 
   const displayName = user?.profile
     ? `${user.profile.firstName} ${user.profile.lastName}`.trim()
@@ -279,7 +284,46 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
       )}
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 bg-white">{children}</main>
+      <main className="flex-1 min-w-0 bg-white relative">
+        {children}
+
+        {/* Subtle global notification preview switcher for C51 / C51b */}
+        <div className="fixed bottom-4 left-4 lg:left-[282px] z-30 hidden sm:flex items-center gap-1.5 bg-white/95 backdrop-blur border border-[#e2e0e6] rounded-full px-3 py-1.5 shadow-sm text-[11px] text-[#5f5f69]">
+          <span>Call alert:</span>
+          <button
+            type="button"
+            onClick={() =>
+              setNotificationMode((m) => (m === 'upcoming_10m' ? 'none' : 'upcoming_10m'))
+            }
+            className={`px-2 py-0.5 rounded-full font-medium ${
+              notificationMode === 'upcoming_10m'
+                ? 'bg-[#18171d] text-white'
+                : 'bg-[#f1f0ec] text-[#353241] hover:bg-[#e5e4e7]'
+            }`}
+          >
+            10m before
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setNotificationMode((m) => (m === 'live_now' ? 'none' : 'live_now'))
+            }
+            className={`px-2 py-0.5 rounded-full font-medium ${
+              notificationMode === 'live_now'
+                ? 'bg-[#18171d] text-white'
+                : 'bg-[#f1f0ec] text-[#353241] hover:bg-[#e5e4e7]'
+            }`}
+          >
+            Live now
+          </button>
+        </div>
+
+        <GlobalCallNotification
+          mode={notificationMode}
+          onDismiss={() => setNotificationMode('none')}
+          onSnooze={() => setNotificationMode('none')}
+        />
+      </main>
     </div>
   );
 }

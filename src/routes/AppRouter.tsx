@@ -6,6 +6,7 @@ import { NewEmailPasswordPage } from '../features/auth/pages/NewEmailPasswordPag
 import { OtpVerificationPage } from '../features/auth/pages/OtpVerificationPage';
 import { ResetPasswordRequestPage } from '../features/auth/pages/ResetPasswordRequestPage';
 import { BookingsIntroPage } from '../features/bookings/pages/BookingsIntroPage';
+import { CallsDashboardPage } from '../features/bookings/pages/CallsDashboardPage';
 import { LandingPage } from '../features/landing/pages/LandingPage';
 import { ProfileCompletionPage } from '../features/profile/pages/ProfileCompletionPage';
 import { WebsiteCustomizePage } from '../features/website/pages/WebsiteCustomizePage';
@@ -25,7 +26,7 @@ export function AppRouter() {
       <Route path="/onboarding/website" element={<WebsiteCustomizePage />} />
       <Route path="/dashboard" element={<DashboardHomePage />} />
       <Route path="/bookings" element={<BookingsIntroPage />} />
-      <Route path="/bookings/calls" element={<BookingsIntroPage />} />
+      <Route path="/bookings/calls" element={<CallsDashboardPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
