@@ -48,13 +48,13 @@ export interface PastCall {
 }
 
 export type DayKey =
-  | 'monday'
-  | 'tuesday'
-  | 'wednesday'
-  | 'thursday'
-  | 'friday'
-  | 'saturday'
-  | 'sunday';
+  | 'Monday'
+  | 'Tuesday'
+  | 'Wednesday'
+  | 'Thursday'
+  | 'Friday'
+  | 'Saturday'
+  | 'Sunday';
 
 export interface TimeBlock {
   id: string;
@@ -63,8 +63,7 @@ export interface TimeBlock {
 }
 
 export interface DaySchedule {
-  key: DayKey;
-  label: string;
+  day: DayKey;
   enabled: boolean;
   blocks: TimeBlock[];
 }
@@ -72,9 +71,11 @@ export interface DaySchedule {
 export interface TimeOffOverride {
   id: string;
   monthLabel: string;
-  dayRangeLabel: string;
-  note: string;
+  daysLabel: string;
+  title: string;
   subtitle: string;
+  startDay: number;
+  endDay: number;
 }
 
 export interface BookingRules {
@@ -83,8 +84,9 @@ export interface BookingRules {
   bookAheadDays: string;
 }
 
-export interface CallPricingConfig {
-  video30Inr: number;
-  voice15Inr: number;
-  brandCollabInr: number;
+export interface PricingConfig {
+  video30Price: number;
+  voice15Price: number;
+  videoEnabled: boolean;
+  voiceEnabled: boolean;
 }

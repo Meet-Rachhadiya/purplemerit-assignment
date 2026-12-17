@@ -13,27 +13,22 @@ import { CreatorWorkspaceLayout } from '../../../components/layout/CreatorWorksp
 import { useAuthSession } from '../../../hooks/useAuthSession';
 import type {
   BookingRules,
-  CallPricingConfig,
   DayKey,
   DaySchedule,
+  PricingConfig,
   TimeOffOverride,
 } from '../../../types/bookings';
 import { AddTimeOffModal } from '../components/AddTimeOffModal';
 import { CopyHoursPopover } from '../components/CopyHoursPopover';
 import { UnsavedChangesModal } from '../components/UnsavedChangesModal';
 import {
-  INITIAL_PRICING_CONFIG,
+  INITIAL_PRICING,
   INITIAL_TIME_OFF,
   INITIAL_WEEKLY_SCHEDULE,
   RECOMMENDED_BOOKING_RULES,
 } from '../data/mockBookingsData';
 
-const TIMEZONES = [
-  'Asia/Kolkata (IST)',
-  'America/New_York (EST)',
-  'Europe/London (GMT)',
-  'Asia/Singapore (SGT)',
-];
+type AvailabilityTab = 'availability' | 'pricing';
 
 const TIME_OPTIONS = [
   '9:00 AM',
@@ -54,27 +49,29 @@ export function AvailabilityPage() {
   const navigate = useNavigate();
   const { user } = useAuthSession();
 
-  const [activeTab, setActiveTab] = useState<'availability' | 'pricing'>('availability');
-  const [timezone, setTimezone] = useState(TIMEZONES[0]);
-  const [schedule, setSchedule] = useState<DaySchedule[]>(INITIAL_WEEKLY_SCHEDULE);
-  const [timeOffList, setTimeOffList] = useState<TimeOffOverride[]>(INITIAL_TIME_OFF);
+  const [activeTab, setActiveTab] = useState<AvailabilityTab>('availability');
+  const [timezone, setTimezone] = useState('Asia/Kolkata (IST)');
+
+  const [schedules, setSchedules] = useState<DaySchedule[]>(INITIAL_WEEKLY_SCHEDULE);
+  const [timeOff, setTimeOff] = useState<TimeOffOverride[]>(INITIAL_TIME_OFF);
   const [rules, setRules] = useState<BookingRules>(RECOMMENDED_BOOKING_RULES);
-  const [pricing, setPricing] = useState<CallPricingConfig>(INITIAL_PRICING_CONFIG);
+  const [pricing, setPricing] = useState<PricingConfig>(INITIAL_PRICING);
 
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [savedToast, setSavedToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Inline add hours (C25)
-  const [addingDayKey, setAddingDayKey] = useState<DayKey | null>(null);
-  const [newStart, setNewStart] = useState('4:00 PM');
-  const [newEnd, setNewEnd] = useState('6:00 PM');
+  // Inline + Add hours (C25)
+  const [addingDay, setAddingDay] = useState<DayKey | null>(null);
+  const [newStart, setNewStart] = useState('5:00 PM');
+  const [newEnd, setNewEnd] = useState('7:00 PM');
 
-  // Popover & Modals (C26/C26b, C27, C41/C42)
-  const [copySourceKey, setCopySourceKey] = useState<DayKey | null>(null);
-  const [timeOffModalOpen, setTimeOffModalOpen] = useState(false);
-  const [unsavedMode, setUnsavedMode] = useState<'leave' | 'switch_tab' | null>(null);
+  // Popover & Modals
+  const [copySourceDay, setCopySourceDay] = useState<DayKey | null>(null);
+  const [showTimeOffModal, setShowTimeOffModal] = useState(false);
+  const [unsavedPrompt, setUnsavedPrompt] = useState<'leave' | 'tab' | null>(null);
+  const [pendingTab, setPendingTab] = useState<AvailabilityTab | null>(null);
 
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -82,100 +79,104 @@ export function AvailabilityPage() {
 
   const username = user.profile?.username || 'aanya';
 
-  const markDirty = () => {
-    setIsDirty(true);
-    setSavedToast(false);
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    window.setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? null : curr));
+    }, 3500);
   };
 
-  const handleToggleDay = (key: DayKey) => {
-    setSchedule((prev) =>
-      prev.map((day) => {
-        if (day.key !== key) return day;
-        const nextEnabled = !day.enabled;
+  const handleToggleDay = (day: DayKey) => {
+    setSchedules((prev) =>
+      prev.map((item) => {
+        if (item.day !== day) return item;
+        const nextEnabled = !item.enabled;
         return {
-          ...day,
+          ...item,
           enabled: nextEnabled,
           blocks:
-            nextEnabled && day.blocks.length === 0
-              ? [{ id: `${key}_${Date.now()}`, start: '10:00 AM', end: '6:00 PM' }]
-              : day.blocks,
+            nextEnabled && item.blocks.length === 0
+              ? [{ id: `${day}_${Date.now()}`, start: '10:00 AM', end: '5:00 PM' }]
+              : item.blocks,
         };
       })
     );
-    markDirty();
+    setIsDirty(true);
   };
 
-  const handleRemoveBlock = (dayKey: DayKey, blockId: string) => {
-    setSchedule((prev) =>
-      prev.map((day) =>
-        day.key === dayKey
-          ? { ...day, blocks: day.blocks.filter((b) => b.id !== blockId) }
-          : day
+  const handleRemoveBlock = (day: DayKey, blockId: string) => {
+    setSchedules((prev) =>
+      prev.map((item) =>
+        item.day === day
+          ? { ...item, blocks: item.blocks.filter((b) => b.id !== blockId) }
+          : item
       )
     );
-    markDirty();
+    setIsDirty(true);
   };
 
-  const handleConfirmAddHours = (dayKey: DayKey) => {
-    setSchedule((prev) =>
-      prev.map((day) =>
-        day.key === dayKey
+  const handleAddInlineBlock = (day: DayKey) => {
+    setSchedules((prev) =>
+      prev.map((item) =>
+        item.day === day
           ? {
-              ...day,
+              ...item,
               enabled: true,
               blocks: [
-                ...day.blocks,
-                { id: `${dayKey}_${Date.now()}`, start: newStart, end: newEnd },
+                ...item.blocks,
+                { id: `${day}_${Date.now()}`, start: newStart, end: newEnd },
               ],
             }
-          : day
+          : item
       )
     );
-    setAddingDayKey(null);
-    markDirty();
+    setAddingDay(null);
+    setIsDirty(true);
   };
 
-  const handleApplyCopy = (sourceDay: DaySchedule, targetKeys: DayKey[]) => {
-    setSchedule((prev) =>
-      prev.map((day) => {
-        if (!targetKeys.includes(day.key)) return day;
-        return {
-          ...day,
-          enabled: sourceDay.blocks.length > 0,
-          blocks: sourceDay.blocks.map((b, idx) => ({
-            ...b,
-            id: `${day.key}_copy_${Date.now()}_${idx}`,
-          })),
-        };
-      })
+  const handleCopyApply = (targetDays: DayKey[]) => {
+    if (!copySourceDay) return;
+    const sourceBlocks = schedules.find((s) => s.day === copySourceDay)?.blocks ?? [];
+    setSchedules((prev) =>
+      prev.map((item) =>
+        targetDays.includes(item.day)
+          ? {
+              ...item,
+              enabled: true,
+              blocks: sourceBlocks.map((b, idx) => ({
+                ...b,
+                id: `${item.day}_${Date.now()}_${idx}`,
+              })),
+            }
+          : item
+      )
     );
-    setCopySourceKey(null);
-    markDirty();
+    setCopySourceDay(null);
+    setIsDirty(true);
   };
 
-  const handleSaveChanges = (afterSave?: () => void) => {
+  const handleSave = async (afterSave?: () => void) => {
     setIsSaving(true);
-    window.setTimeout(() => {
-      setIsSaving(false);
-      setIsDirty(false);
-      setSavedToast(true);
-      window.setTimeout(() => setSavedToast(false), 3500);
-      afterSave?.();
-    }, 450);
+    await new Promise((r) => setTimeout(r, 450));
+    setIsSaving(false);
+    setIsDirty(false);
+    showToast('Changes saved · Your booking page is updated');
+    afterSave?.();
   };
 
   const handleBackClick = () => {
     if (isDirty) {
-      setUnsavedMode('leave');
+      setUnsavedPrompt('leave');
     } else {
       navigate('/bookings/calls');
     }
   };
 
-  const handleTabClick = (nextTab: 'availability' | 'pricing') => {
+  const handleTabClick = (nextTab: AvailabilityTab) => {
     if (nextTab === activeTab) return;
-    if (activeTab === 'availability' && isDirty) {
-      setUnsavedMode('switch_tab');
+    if (isDirty && activeTab === 'availability') {
+      setPendingTab(nextTab);
+      setUnsavedPrompt('tab');
     } else {
       setActiveTab(nextTab);
     }
@@ -193,8 +194,8 @@ export function AvailabilityPage() {
 
   return (
     <CreatorWorkspaceLayout>
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-8 lg:px-[40px] py-[28px] pb-[100px] flex flex-col gap-[24px]">
-        {/* Back Row (3:6583) */}
+      <div className="max-w-[1180px] mx-auto px-4 sm:px-8 lg:px-[40px] pt-[28px] pb-[96px] flex flex-col gap-[24px] relative">
+        {/* Back Link (3:6583) */}
         <div>
           <button
             type="button"
@@ -218,38 +219,42 @@ export function AvailabilityPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-[12px]">
-            <div className="relative">
-              <Globe className="size-[14px] text-[#5f5f69] absolute left-[13px] top-1/2 -translate-y-1/2 pointer-events-none" />
+            {/* Timezone Selector */}
+            <div className="relative h-[39px] border border-[#e2e0e6] rounded-[8px] bg-white px-[12px] flex items-center gap-[8px]">
+              <Globe className="size-[14px] text-[#5f5f69] shrink-0" />
               <select
+                aria-label="Timezone"
                 value={timezone}
                 onChange={(e) => {
                   setTimezone(e.target.value);
-                  markDirty();
+                  setIsDirty(true);
                 }}
-                aria-label="Timezone"
-                className="h-[39px] pl-[34px] pr-[30px] rounded-[8px] border border-[#e2e0e6] bg-white text-[13px] font-medium text-[#18171d] appearance-none cursor-pointer outline-none"
+                className="appearance-none bg-transparent pr-5 text-[13px] font-medium text-[#18171d] outline-none cursor-pointer"
               >
-                {TIMEZONES.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
+                <option value="Asia/Kolkata (IST)">Asia/Kolkata (IST)</option>
+                <option value="America/New_York (EST)">America/New_York (EST)</option>
+                <option value="Europe/London (GMT)">Europe/London (GMT)</option>
               </select>
-              <ChevronDown className="size-[12px] text-[#5f5f69] absolute right-[12px] top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="size-[12px] text-[#5f5f69] pointer-events-none absolute right-[12px]" />
             </div>
 
+            {/* Save Button (C40: Save changes / Saving…) */}
             <button
               type="button"
-              onClick={() => handleSaveChanges()}
-              disabled={isSaving}
-              className="h-[40px] px-[18px] rounded-[8px] bg-[#18171d] hover:bg-[#2a2933] disabled:opacity-60 text-[14px] font-semibold text-white transition-colors"
+              disabled={isSaving || !isDirty}
+              onClick={() => handleSave()}
+              className={`h-[40px] px-[18px] rounded-[8px] text-[14px] font-semibold transition-colors ${
+                isSaving || !isDirty
+                  ? 'bg-[#e5e5e8] text-[#a6a6ad]'
+                  : 'bg-[#18171d] hover:bg-[#2a2933] text-white'
+              }`}
             >
               {isSaving ? 'Saving…' : 'Save changes'}
             </button>
           </div>
         </header>
 
-        {/* Tabs */}
+        {/* Tabs (Availability | Pricing) */}
         <div className="flex items-center gap-[24px] border-b border-[#f0eeeb]">
           <button
             type="button"
@@ -277,282 +282,278 @@ export function AvailabilityPage() {
 
         {activeTab === 'availability' ? (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,716px)_360px] gap-[24px] items-start">
-            {/* Left Column: Weekly hours (3:6598) */}
+            {/* Left: Weekly Hours Card (3:6598) */}
             <section className="bg-white border border-[#e2e0e6] rounded-[12px] p-[25px] flex flex-col gap-[18px]">
               <div className="flex flex-col gap-[4px]">
-                <h2 className="text-[17px] font-semibold text-[#18171d]">Weekly hours</h2>
-                <p className="text-[13px] leading-[18px] text-[#5f5f69]">
-                  Tag each block with who can book it. Brands and fans see only the slots open to
-                  them.
+                <h2 className="text-[16px] font-semibold text-[#18171d]">Weekly hours</h2>
+                <p className="text-[13.5px] text-[#5f5f69]">
+                  Tag each block with who can book it. Fans and brands only see open slots.
                 </p>
               </div>
 
-              <div className="divide-y divide-[#f0eeeb]">
-                {schedule.map((day) => (
+              <div className="flex flex-col divide-y divide-[#f0eeeb]">
+                {schedules.map((item) => (
                   <div
-                    key={day.key}
-                    className="py-[12px] flex flex-col gap-[10px] relative"
+                    key={item.day}
+                    className="py-[12px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-[16px] min-w-[140px]">
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={day.enabled}
-                          aria-label={`Toggle ${day.label}`}
-                          onClick={() => handleToggleDay(day.key)}
-                          className={`size-[20px] rounded-[5px] border flex items-center justify-center transition-colors ${
-                            day.enabled
-                              ? 'bg-[#18171d] border-[#18171d] text-white'
-                              : 'bg-white border-[#d5d3db]'
-                          }`}
-                        >
-                          {day.enabled && <Check className="size-[13px]" strokeWidth={2.5} />}
-                        </button>
-                        <span
-                          className={`text-[14px] font-medium ${
-                            day.enabled ? 'text-[#18171d]' : 'text-[#6c6c77]'
-                          }`}
-                        >
-                          {day.label}
-                        </span>
-                      </div>
+                    <div className="flex items-center gap-[14px] min-w-[136px]">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={item.enabled}
+                        aria-label={`Enable ${item.day}`}
+                        onClick={() => handleToggleDay(item.day)}
+                        className={`size-[20px] rounded-[5px] border flex items-center justify-center transition-colors shrink-0 ${
+                          item.enabled
+                            ? 'bg-[#18171d] border-[#18171d] text-white'
+                            : 'bg-white border-[#d9d7df]'
+                        }`}
+                      >
+                        {item.enabled && <Check className="size-[13px]" strokeWidth={2.5} />}
+                      </button>
+                      <span
+                        className={`text-[14px] font-medium ${
+                          item.enabled ? 'text-[#18171d]' : 'text-[#929292]'
+                        }`}
+                      >
+                        {item.day}
+                      </span>
+                    </div>
 
-                      <div className="flex-1 flex flex-wrap items-center gap-[8px]">
-                        {day.enabled ? (
-                          <>
-                            {day.blocks.map((block) => (
-                              <span
-                                key={block.id}
-                                className="h-[33px] pl-[13px] pr-[8px] rounded-[8px] border border-[#e2e0e6] bg-[#fafaf8] text-[13px] text-[#18171d] inline-flex items-center gap-[6px]"
-                              >
-                                <span>
-                                  {block.start} – {block.end}
-                                </span>
-                                <button
-                                  type="button"
-                                  aria-label={`Remove ${block.start} to ${block.end}`}
-                                  onClick={() => handleRemoveBlock(day.key, block.id)}
-                                  className="text-[#6c6c77] hover:text-[#18171d]"
-                                >
-                                  <X className="size-[12px]" />
-                                </button>
-                              </span>
-                            ))}
+                    {/* Time Blocks */}
+                    <div className="flex flex-wrap items-center gap-[8px] flex-1">
+                      {!item.enabled || item.blocks.length === 0 ? (
+                        <span className="text-[13px] text-[#929292]">Unavailable</span>
+                      ) : (
+                        item.blocks.map((block) => (
+                          <div
+                            key={block.id}
+                            className="h-[33px] px-[12px] rounded-[8px] border border-[#e2e0e6] bg-[#fafaf8] inline-flex items-center gap-[8px] text-[13px] font-medium text-[#18171d]"
+                          >
+                            <span>
+                              {block.start} – {block.end}
+                            </span>
                             <button
                               type="button"
-                              aria-label={`Add hours for ${day.label}`}
-                              onClick={() =>
-                                setAddingDayKey((curr) =>
-                                  curr === day.key ? null : day.key
-                                )
-                              }
-                              className="size-[30px] rounded-[8px] border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] flex items-center justify-center text-[#353241]"
+                              aria-label={`Remove ${block.start} to ${block.end}`}
+                              onClick={() => handleRemoveBlock(item.day, block.id)}
+                              className="text-[#6c6c77] hover:text-[#18171d]"
                             >
-                              <Plus className="size-[14px]" />
+                              <X className="size-[12px]" />
                             </button>
-                          </>
-                        ) : (
-                          <span className="text-[13px] text-[#6c6c77]">Unavailable</span>
-                        )}
-                      </div>
+                          </div>
+                        ))
+                      )}
 
-                      {day.enabled && (
-                        <div className="relative">
+                      {addingDay === item.day ? (
+                        <div className="flex flex-wrap items-center gap-[6px] bg-[#fafaf8] border border-[#18171d] rounded-[8px] px-2 py-1">
+                          <select
+                            aria-label="Start time"
+                            value={newStart}
+                            onChange={(e) => setNewStart(e.target.value)}
+                            className="text-[12.5px] bg-transparent outline-none font-medium text-[#18171d]"
+                          >
+                            {TIME_OPTIONS.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                          <span className="text-[12px] text-[#6c6c77]">–</span>
+                          <select
+                            aria-label="End time"
+                            value={newEnd}
+                            onChange={(e) => setNewEnd(e.target.value)}
+                            className="text-[12.5px] bg-transparent outline-none font-medium text-[#18171d]"
+                          >
+                            {TIME_OPTIONS.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
                           <button
                             type="button"
-                            onClick={() =>
-                              setCopySourceKey((curr) =>
-                                curr === day.key ? null : day.key
-                              )
-                            }
-                            className="text-[13px] font-medium text-[#5f5f69] hover:text-[#18171d]"
+                            onClick={() => handleAddInlineBlock(item.day)}
+                            className="px-2 py-0.5 rounded bg-[#18171d] text-white text-[11.5px] font-semibold"
                           >
-                            Copy
+                            Add
                           </button>
-
-                          {copySourceKey === day.key && (
-                            <CopyHoursPopover
-                              sourceDay={day}
-                              allDays={schedule}
-                              onCancel={() => setCopySourceKey(null)}
-                              onApply={(targets) => handleApplyCopy(day, targets)}
-                            />
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => setAddingDay(null)}
+                            className="text-[11.5px] text-[#5f5f69] px-1"
+                          >
+                            Cancel
+                          </button>
                         </div>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Add hours for ${item.day}`}
+                          onClick={() => setAddingDay(item.day)}
+                          className="size-[30px] rounded-[8px] border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] flex items-center justify-center text-[#353241]"
+                        >
+                          <Plus className="size-[14px]" />
+                        </button>
                       )}
                     </div>
 
-                    {/* Inline + Add hours row (C25) */}
-                    {addingDayKey === day.key && (
-                      <div className="sm:pl-[156px] flex flex-wrap items-center gap-[8px]">
-                        <select
-                          value={newStart}
-                          onChange={(e) => setNewStart(e.target.value)}
-                          className="h-[32px] px-2 rounded-[6px] border border-[#e2e0e6] text-[12.5px] bg-white"
-                        >
-                          {TIME_OPTIONS.map((t) => (
-                            <option key={t} value={t}>
-                              {t}
-                            </option>
-                          ))}
-                        </select>
-                        <span className="text-[12px] text-[#6c6c77]">to</span>
-                        <select
-                          value={newEnd}
-                          onChange={(e) => setNewEnd(e.target.value)}
-                          className="h-[32px] px-2 rounded-[6px] border border-[#e2e0e6] text-[12.5px] bg-white"
-                        >
-                          {TIME_OPTIONS.map((t) => (
-                            <option key={t} value={t}>
-                              {t}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => handleConfirmAddHours(day.key)}
-                          className="h-[32px] px-3 rounded-[6px] bg-[#18171d] text-white text-[12.5px] font-semibold"
-                        >
-                          Add
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAddingDayKey(null)}
-                          className="h-[32px] px-2.5 rounded-[6px] text-[12.5px] text-[#5f5f69] hover:text-[#18171d]"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    )}
+                    {/* Copy Button (C26 / C26b) */}
+                    <div className="relative self-end sm:self-center">
+                      <button
+                        type="button"
+                        disabled={!item.enabled || item.blocks.length === 0}
+                        onClick={() =>
+                          setCopySourceDay((curr) => (curr === item.day ? null : item.day))
+                        }
+                        className={`text-[13px] font-medium ${
+                          item.enabled && item.blocks.length > 0
+                            ? 'text-[#5f5f69] hover:text-[#18171d]'
+                            : 'text-[#c2c0c8] cursor-not-allowed'
+                        }`}
+                      >
+                        Copy
+                      </button>
+
+                      {copySourceDay === item.day && (
+                        <div className="absolute right-0 top-[30px] z-30">
+                          <CopyHoursPopover
+                            sourceDay={item.day}
+                            schedules={schedules}
+                            onCancel={() => setCopySourceDay(null)}
+                            onApply={handleCopyApply}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
             </section>
 
-            {/* Right Column */}
+            {/* Right Column (3:6706) */}
             <aside className="flex flex-col gap-[16px]">
-              {/* Time off & overrides (3:6696) */}
-              <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[21px] flex flex-col gap-[14px]">
-                <div className="flex flex-col gap-[4px]">
-                  <h2 className="text-[16px] font-semibold text-[#18171d]">
-                    Time off &amp; overrides
-                  </h2>
-                  <p className="text-[12.5px] text-[#5f5f69]">
-                    Block specific dates when you&apos;re away or travelling.
-                  </p>
-                </div>
+              {/* Time Off & Overrides Card */}
+              <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[21px] flex flex-col gap-[12px]">
+                <h2 className="text-[15px] font-semibold text-[#18171d]">
+                  Time off &amp; overrides
+                </h2>
+                <p className="text-[12.5px] text-[#5f5f69]">
+                  Block specific dates when you’re travelling or unavailable.
+                </p>
 
-                <div className="flex flex-col gap-[8px]">
-                  {timeOffList.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-[10px] border border-[#e2e0e6] bg-[#fafaf8] px-[12px] py-[10px] flex items-center justify-between gap-[10px]"
-                    >
-                      <div className="flex items-center gap-[12px] min-w-0">
-                        <div className="w-[44px] text-center shrink-0">
-                          <p className="text-[10px] font-semibold text-[#5f5f69] uppercase">
-                            {item.monthLabel}
-                          </p>
-                          <p className="text-[14px] font-semibold text-[#18171d]">
-                            {item.dayRangeLabel}
-                          </p>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[13.5px] font-semibold text-[#18171d] truncate">
-                            {item.note}
-                          </p>
-                          <p className="text-[12px] text-[#5f5f69]">{item.subtitle}</p>
-                        </div>
+                {timeOff.map((off) => (
+                  <div
+                    key={off.id}
+                    className="rounded-[10px] bg-[#fafaf8] border border-[#f0eeeb] p-[12px] flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-[12px] min-w-0">
+                      <div className="w-[44px] flex flex-col items-center justify-center shrink-0">
+                        <span className="text-[10px] font-semibold text-[#5f5f69] uppercase">
+                          {off.monthLabel}
+                        </span>
+                        <span className="text-[14px] font-semibold text-[#18171d]">
+                          {off.daysLabel}
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${item.note}`}
-                        onClick={() => {
-                          setTimeOffList((prev) => prev.filter((o) => o.id !== item.id));
-                          markDirty();
-                        }}
-                        className="text-[#6c6c77] hover:text-[#18171d] p-1"
-                      >
-                        <X className="size-[13px]" />
-                      </button>
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-[#18171d] truncate">
+                          {off.title}
+                        </p>
+                        <p className="text-[12px] text-[#5f5f69] truncate">{off.subtitle}</p>
+                      </div>
                     </div>
-                  ))}
-                </div>
+
+                    <button
+                      type="button"
+                      aria-label={`Remove ${off.title}`}
+                      onClick={() => {
+                        setTimeOff((prev) => prev.filter((o) => o.id !== off.id));
+                        setIsDirty(true);
+                      }}
+                      className="text-[#6c6c77] hover:text-[#18171d] p-1"
+                    >
+                      <X className="size-[13px]" />
+                    </button>
+                  </div>
+                ))}
 
                 <button
                   type="button"
-                  onClick={() => setTimeOffModalOpen(true)}
-                  className="h-[35px] w-full rounded-[8px] border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] text-[13px] font-semibold text-[#18171d]"
+                  onClick={() => setShowTimeOffModal(true)}
+                  className="h-[35px] w-full rounded-[8px] border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] text-[13px] font-semibold text-[#18171d] transition-colors"
                 >
                   Add time off or override
                 </button>
               </div>
 
-              {/* Booking rules (3:6706) */}
+              {/* Booking Rules Card */}
               <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[21px] flex flex-col gap-[14px]">
-                <div className="flex flex-col gap-[4px]">
-                  <h2 className="text-[16px] font-semibold text-[#18171d]">Booking rules</h2>
-                  <p className="text-[12.5px] text-[#5f5f69]">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[#18171d]">Booking rules</h2>
+                  <p className="text-[12px] text-[#5f5f69] mt-1">
                     Recommended settings — most creators keep these.
                   </p>
                 </div>
 
-                <div className="flex flex-col gap-[12px]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] text-[#353241]">Break between calls</span>
-                    <select
-                      value={rules.breakMinutes}
-                      onChange={(e) => {
-                        setRules((r) => ({ ...r, breakMinutes: e.target.value }));
-                        markDirty();
-                      }}
-                      className="h-[31px] px-2.5 rounded-[6px] border border-[#e2e0e6] bg-white text-[12.5px] font-medium text-[#18171d]"
-                    >
-                      <option value="10 min">10 min</option>
-                      <option value="15 min">15 min</option>
-                      <option value="30 min">30 min</option>
-                    </select>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] text-[#353241]">Break between calls</span>
+                  <select
+                    aria-label="Break between calls"
+                    value={rules.breakMinutes}
+                    onChange={(e) => {
+                      setRules((r) => ({ ...r, breakMinutes: e.target.value }));
+                      setIsDirty(true);
+                    }}
+                    className="h-[31px] px-[10px] rounded-[6px] border border-[#e2e0e6] bg-white text-[13px] font-medium text-[#18171d]"
+                  >
+                    <option value="5 min">5 min</option>
+                    <option value="15 min">15 min</option>
+                    <option value="30 min">30 min</option>
+                  </select>
+                </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] text-[#353241]">Notice before a booking</span>
-                    <select
-                      value={rules.noticeHours}
-                      onChange={(e) => {
-                        setRules((r) => ({ ...r, noticeHours: e.target.value }));
-                        markDirty();
-                      }}
-                      className="h-[31px] px-2.5 rounded-[6px] border border-[#e2e0e6] bg-white text-[12.5px] font-medium text-[#18171d]"
-                    >
-                      <option value="12 hours">12 hours</option>
-                      <option value="24 hours">24 hours</option>
-                      <option value="48 hours">48 hours</option>
-                    </select>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] text-[#353241]">Notice before a booking</span>
+                  <select
+                    aria-label="Notice before a booking"
+                    value={rules.noticeHours}
+                    onChange={(e) => {
+                      setRules((r) => ({ ...r, noticeHours: e.target.value }));
+                      setIsDirty(true);
+                    }}
+                    className="h-[31px] px-[10px] rounded-[6px] border border-[#e2e0e6] bg-white text-[13px] font-medium text-[#18171d]"
+                  >
+                    <option value="6 hours">6 hours</option>
+                    <option value="12 hours">12 hours</option>
+                    <option value="24 hours">24 hours</option>
+                  </select>
+                </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] text-[#353241]">Book up to</span>
-                    <select
-                      value={rules.bookAheadDays}
-                      onChange={(e) => {
-                        setRules((r) => ({ ...r, bookAheadDays: e.target.value }));
-                        markDirty();
-                      }}
-                      className="h-[31px] px-2.5 rounded-[6px] border border-[#e2e0e6] bg-white text-[12.5px] font-medium text-[#18171d]"
-                    >
-                      <option value="14 days ahead">14 days ahead</option>
-                      <option value="30 days ahead">30 days ahead</option>
-                      <option value="60 days ahead">60 days ahead</option>
-                    </select>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] text-[#353241]">Book up to</span>
+                  <select
+                    aria-label="Book up to"
+                    value={rules.bookAheadDays}
+                    onChange={(e) => {
+                      setRules((r) => ({ ...r, bookAheadDays: e.target.value }));
+                      setIsDirty(true);
+                    }}
+                    className="h-[31px] px-[10px] rounded-[6px] border border-[#e2e0e6] bg-white text-[13px] font-medium text-[#18171d]"
+                  >
+                    <option value="14 days ahead">14 days ahead</option>
+                    <option value="30 days ahead">30 days ahead</option>
+                    <option value="60 days ahead">60 days ahead</option>
+                  </select>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => {
                     setRules(RECOMMENDED_BOOKING_RULES);
-                    markDirty();
+                    setIsDirty(true);
                   }}
                   className="text-[12.5px] font-medium text-[#5f5f69] hover:text-[#18171d] self-start"
                 >
@@ -560,9 +561,9 @@ export function AvailabilityPage() {
                 </button>
               </div>
 
-              {/* Barter collaborations (3:6725) */}
+              {/* Barter Collaborations Card (3:6725) */}
               <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[21px] flex flex-col gap-[10px]">
-                <h2 className="text-[16px] font-semibold text-[#18171d]">
+                <h2 className="text-[15px] font-semibold text-[#18171d]">
                   Barter collaborations
                 </h2>
                 <p className="text-[12.5px] leading-[18px] text-[#5f5f69]">
@@ -584,65 +585,79 @@ export function AvailabilityPage() {
           /* Pricing Tab */
           <section className="max-w-[716px] bg-white border border-[#e2e0e6] rounded-[12px] p-[25px] flex flex-col gap-[20px]">
             <div>
-              <h2 className="text-[17px] font-semibold text-[#18171d]">Call pricing</h2>
-              <p className="text-[13px] text-[#5f5f69]">
-                Set your rates for 1:1 fan calls and brand discovery calls.
+              <h2 className="text-[16px] font-semibold text-[#18171d]">Call pricing</h2>
+              <p className="text-[13.5px] text-[#5f5f69] mt-1">
+                Set what fans pay for 1:1 video and voice sessions.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-[14px]">
-              <label className="flex flex-col gap-[6px]">
-                <span className="text-[13px] font-medium text-[#353241]">Video · 30 min (₹)</span>
-                <input
-                  type="number"
-                  value={pricing.video30Inr}
-                  onChange={(e) => {
-                    setPricing((p) => ({ ...p, video30Inr: Number(e.target.value) || 0 }));
-                    markDirty();
-                  }}
-                  className="h-[42px] px-3 rounded-[8px] border border-[#e2e0e6] text-[14px] text-[#18171d]"
-                />
-              </label>
+            <div className="flex flex-col gap-[14px]">
+              <div className="rounded-[10px] border border-[#e2e0e6] p-[16px] flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-[14px] font-semibold text-[#18171d]">
+                    Video call · 30 min
+                  </p>
+                  <p className="text-[12.5px] text-[#5f5f69]">1:1 face-to-face video session</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-[38px] px-3 rounded-[8px] border border-[#e2e0e6] flex items-center gap-1">
+                    <span className="text-[14px] text-[#5f5f69]">₹</span>
+                    <input
+                      type="number"
+                      aria-label="Video call price"
+                      value={pricing.video30Price}
+                      onChange={(e) => {
+                        setPricing((p) => ({
+                          ...p,
+                          video30Price: Number(e.target.value) || 0,
+                        }));
+                        setIsDirty(true);
+                      }}
+                      className="w-[72px] text-[14px] font-semibold text-[#18171d] outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
 
-              <label className="flex flex-col gap-[6px]">
-                <span className="text-[13px] font-medium text-[#353241]">Voice · 15 min (₹)</span>
-                <input
-                  type="number"
-                  value={pricing.voice15Inr}
-                  onChange={(e) => {
-                    setPricing((p) => ({ ...p, voice15Inr: Number(e.target.value) || 0 }));
-                    markDirty();
-                  }}
-                  className="h-[42px] px-3 rounded-[8px] border border-[#e2e0e6] text-[14px] text-[#18171d]"
-                />
-              </label>
-
-              <label className="flex flex-col gap-[6px]">
-                <span className="text-[13px] font-medium text-[#353241]">Brand collab (₹)</span>
-                <input
-                  type="number"
-                  value={pricing.brandCollabInr}
-                  onChange={(e) => {
-                    setPricing((p) => ({ ...p, brandCollabInr: Number(e.target.value) || 0 }));
-                    markDirty();
-                  }}
-                  className="h-[42px] px-3 rounded-[8px] border border-[#e2e0e6] text-[14px] text-[#18171d]"
-                />
-              </label>
+              <div className="rounded-[10px] border border-[#e2e0e6] p-[16px] flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-[14px] font-semibold text-[#18171d]">
+                    Voice call · 15 min
+                  </p>
+                  <p className="text-[12.5px] text-[#5f5f69]">Quick audio check-in or Q&amp;A</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-[38px] px-3 rounded-[8px] border border-[#e2e0e6] flex items-center gap-1">
+                    <span className="text-[14px] text-[#5f5f69]">₹</span>
+                    <input
+                      type="number"
+                      aria-label="Voice call price"
+                      value={pricing.voice15Price}
+                      onChange={(e) => {
+                        setPricing((p) => ({
+                          ...p,
+                          voice15Price: Number(e.target.value) || 0,
+                        }));
+                        setIsDirty(true);
+                      }}
+                      className="w-[72px] text-[14px] font-semibold text-[#18171d] outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
         )}
 
         {/* Floating Booking Link Bar (3:6732) */}
-        <div className="fixed bottom-[20px] right-[24px] z-30 bg-white border border-[#e2e0e6] rounded-[12px] shadow-[0px_8px_24px_rgba(0,0,0,0.1)] px-[14px] py-[9px] flex items-center gap-[12px]">
-          <Globe className="size-[16px] text-[#5f5f69] shrink-0 hidden sm:block" />
-          <div className="flex flex-col leading-tight pr-2">
+        <div className="fixed bottom-[20px] right-[24px] z-30 bg-white border border-[#e2e0e6] rounded-[12px] shadow-[0px_8px_24px_rgba(0,0,0,0.1)] px-[14px] py-[8px] flex items-center gap-[10px]">
+          <Globe className="size-[16px] text-[#5f5f69] shrink-0" />
+          <div className="flex flex-col leading-tight mr-2">
             <span className="text-[11px] text-[#6c6c77]">Your booking page</span>
-            <span className="text-[13px] font-semibold text-[#18171d]">
+            <span className="text-[13px] font-medium text-[#18171d]">
               creators.app/{username}
             </span>
           </div>
-
           <button
             type="button"
             onClick={handleCopyBookingLink}
@@ -650,62 +665,67 @@ export function AvailabilityPage() {
           >
             {copiedLink ? 'Copied' : 'Copy'}
           </button>
-
           <button
             type="button"
             onClick={() => navigate('/onboarding/website')}
             className="h-[33px] px-[12px] rounded-[8px] bg-[#18171d] hover:bg-[#2a2933] text-[13px] font-semibold text-white inline-flex items-center gap-[5px]"
           >
-            <ArrowUpRight className="size-[13px]" />
+            <ArrowUpRight className="size-[14px]" />
             <span>Open</span>
           </button>
         </div>
 
-        {/* C40b Changes Saved Toast */}
-        {savedToast && (
+        {/* C40b Toast */}
+        {toastMessage && (
           <div className="fixed bottom-[24px] left-1/2 -translate-x-1/2 z-50 bg-[#18171d] text-white px-4 py-2.5 rounded-[10px] shadow-lg flex items-center gap-2 text-[13px] font-medium">
             <Check className="size-4 text-[#c6ede5]" />
-            <span>Changes saved · Your booking page is updated</span>
+            <span>{toastMessage}</span>
           </div>
         )}
       </div>
 
-      {/* C27 Add Time Off Modal */}
+      {/* C27 Modal */}
       <AddTimeOffModal
-        open={timeOffModalOpen}
-        onCancel={() => setTimeOffModalOpen(false)}
+        isOpen={showTimeOffModal}
+        existingOverrides={timeOff}
+        onCancel={() => setShowTimeOffModal(false)}
         onAdd={(override) => {
-          setTimeOffList((prev) => [...prev, override]);
-          setTimeOffModalOpen(false);
-          markDirty();
+          setTimeOff((prev) => [...prev, override]);
+          setShowTimeOffModal(false);
+          setIsDirty(true);
         }}
       />
 
-      {/* C41 / C42 Unsaved Changes Modal */}
+      {/* C41 & C42 Unsaved Changes Modal */}
       <UnsavedChangesModal
-        mode={unsavedMode}
+        mode={unsavedPrompt}
         onDiscard={() => {
-          const mode = unsavedMode;
           setIsDirty(false);
-          setUnsavedMode(null);
-          if (mode === 'leave') {
+          if (unsavedPrompt === 'leave') {
+            setUnsavedPrompt(null);
             navigate('/bookings/calls');
           } else {
-            setActiveTab('pricing');
+            setUnsavedPrompt(null);
+            if (pendingTab) setActiveTab(pendingTab);
+            setPendingTab(null);
           }
         }}
         onSaveAndContinue={() => {
-          const mode = unsavedMode;
-          setUnsavedMode(null);
-          handleSaveChanges(() => {
-            if (mode === 'leave') {
-              navigate('/bookings/calls');
-            } else {
-              setActiveTab('pricing');
-            }
-          });
+          if (unsavedPrompt === 'leave') {
+            setUnsavedPrompt(null);
+            handleSave(() => navigate('/bookings/calls'));
+          } else {
+            setUnsavedPrompt(null);
+            handleSave(() => {
+              if (pendingTab) setActiveTab(pendingTab);
+              setPendingTab(null);
+            });
+          }
         }}
-        onKeepEditing={() => setUnsavedMode(null)}
+        onKeepEditing={() => {
+          setUnsavedPrompt(null);
+          setPendingTab(null);
+        }}
       />
     </CreatorWorkspaceLayout>
   );

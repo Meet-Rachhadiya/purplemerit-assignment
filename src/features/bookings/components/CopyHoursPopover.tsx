@@ -3,103 +3,110 @@ import { useState } from 'react';
 import type { DayKey, DaySchedule, TimeBlock } from '../../../types/bookings';
 
 interface CopyHoursPopoverProps {
-  sourceDay: DaySchedule;
-  allDays: DaySchedule[];
+  sourceDay: DayKey;
+  schedules: DaySchedule[];
   onCancel: () => void;
-  onApply: (targetKeys: DayKey[]) => void;
+  onApply: (targetDays: DayKey[]) => void;
 }
 
-function serializeBlocks(blocks: TimeBlock[]): string {
-  return blocks.map((b) => `${b.start}-${b.end}`).join('|');
+function blocksMatch(a: TimeBlock[], b: TimeBlock[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((block, idx) => block.start === b[idx].start && block.end === b[idx].end);
 }
 
-function formatSummary(blocks: TimeBlock[]): string {
+function formatBlockSummary(blocks: TimeBlock[]): string {
   if (blocks.length === 0) return 'Unavailable';
   return blocks.map((b) => `${b.start} – ${b.end}`).join(', ');
 }
 
 export function CopyHoursPopover({
   sourceDay,
-  allDays,
+  schedules,
   onCancel,
   onApply,
 }: CopyHoursPopoverProps) {
-  const sourceSig = serializeBlocks(sourceDay.blocks);
-  const otherDays = allDays.filter((d) => d.key !== sourceDay.key);
+  const sourceSchedule = schedules.find((s) => s.day === sourceDay);
+  const sourceBlocks = sourceSchedule?.blocks ?? [];
 
+  const otherDays = schedules.filter((s) => s.day !== sourceDay);
   const matchingDays = otherDays.filter(
-    (d) => d.enabled && serializeBlocks(d.blocks) === sourceSig
+    (s) => s.enabled && blocksMatch(s.blocks, sourceBlocks)
   );
 
-  const [selectedKeys, setSelectedKeys] = useState<DayKey[]>(() =>
+  const [selectedDays, setSelectedDays] = useState<DayKey[]>(() =>
     otherDays
-      .filter((d) => d.enabled && serializeBlocks(d.blocks) !== sourceSig)
-      .map((d) => d.key)
+      .filter((s) => s.enabled && !blocksMatch(s.blocks, sourceBlocks))
+      .map((s) => s.day)
   );
 
-  const toggleDay = (key: DayKey) => {
-    setSelectedKeys((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+  const toggleDay = (day: DayKey) => {
+    setSelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
 
-  const selectedDayNames = otherDays.filter((d) => selectedKeys.includes(d.key));
-  const ctaLabel =
-    selectedDayNames.length === 1
-      ? `Copy to ${selectedDayNames[0].label}`
-      : `Copy to ${selectedDayNames.length} days`;
+  const applyLabel =
+    selectedDays.length === 0
+      ? 'Select days'
+      : selectedDays.length === 1
+        ? `Copy to ${selectedDays[0]}`
+        : `Copy to ${selectedDays.length} days`;
 
   return (
     <div
-      className="absolute right-0 top-[44px] z-30 w-[280px] bg-white border border-[#e2e0e6] rounded-[12px] shadow-[0px_8px_24px_rgba(0,0,0,0.12)] p-[17px] flex flex-col gap-[10px]"
       role="dialog"
-      aria-label={`Copy ${sourceDay.label} hours`}
+      aria-label={`Copy ${sourceDay}'s hours`}
+      className="w-[280px] bg-white border border-[#e2e0e6] rounded-[12px] shadow-[0px_8px_24px_rgba(0,0,0,0.12)] p-[17px] flex flex-col gap-[10px]"
     >
       <div className="flex flex-col gap-[4px]">
-        <p className="text-[13.5px] font-semibold text-[#18171d]">
-          Copy {sourceDay.label}’s hours to
-        </p>
+        <h3 className="text-[14px] font-semibold text-[#18171d]">
+          Copy {sourceDay}’s hours to
+        </h3>
         <p className="text-[12px] text-[#5f5f69] truncate">
-          {formatSummary(sourceDay.blocks)}
+          {formatBlockSummary(sourceBlocks)}
         </p>
       </div>
 
+      {/* C26b note when some days already match */}
       {matchingDays.length > 0 && (
-        <div className="rounded-[8px] bg-[#fafaf8] border border-[#f0eeeb] px-[10px] py-[8px] text-[12px] text-[#5f5f69]">
-          {matchingDays.map((d) => d.label.slice(0, 3)).join(', ')} already{' '}
-          {matchingDays.length === 1 ? 'has' : 'have'} these hours
+        <div className="rounded-[8px] bg-[#fafaf8] border border-[#f0eeeb] px-[10px] py-[8px] text-[12px] leading-[16px] text-[#5f5f69]">
+          {matchingDays.map((d) => d.day.slice(0, 3)).join(', ')} already{' '}
+          {matchingDays.length === 1 ? 'has' : 'have'} these hours.
         </div>
       )}
 
       <div className="flex flex-col gap-[8px] py-1">
-        {otherDays.map((day) => {
-          const isMatch = day.enabled && serializeBlocks(day.blocks) === sourceSig;
-          const isChecked = selectedKeys.includes(day.key);
+        {otherDays.map((item) => {
+          const isSame = item.enabled && blocksMatch(item.blocks, sourceBlocks);
+          const checked = selectedDays.includes(item.day);
 
           return (
             <button
-              key={day.key}
+              key={item.day}
               type="button"
-              onClick={() => toggleDay(day.key)}
-              className="flex items-center justify-between gap-2 h-[26px] w-full text-left"
+              disabled={isSame}
+              onClick={() => toggleDay(item.day)}
+              className={`h-[26px] w-full flex items-center justify-between text-left ${
+                isSame ? 'opacity-60 cursor-default' : 'cursor-pointer'
+              }`}
             >
               <span className="flex items-center gap-[10px]">
                 <span
                   className={`size-[18px] rounded-[4px] border flex items-center justify-center transition-colors ${
-                    isChecked || isMatch
+                    checked || isSame
                       ? 'bg-[#18171d] border-[#18171d] text-white'
-                      : 'bg-white border-[#d5d3db]'
+                      : 'bg-white border-[#d9d7df]'
                   }`}
                 >
-                  {(isChecked || isMatch) && <Check className="size-[12px]" strokeWidth={2.5} />}
+                  {(checked || isSame) && <Check className="size-[12px]" strokeWidth={2.5} />}
                 </span>
-                <span className="text-[13.5px] text-[#353241]">{day.label}</span>
+                <span className="text-[13.5px] font-medium text-[#18171d]">{item.day}</span>
               </span>
 
-              {isMatch ? (
-                <span className="text-[11.5px] text-[#6c6c77]">Same hours</span>
-              ) : !day.enabled ? (
-                <span className="text-[11.5px] text-[#6c6c77]">Turns it on</span>
+              {isSame ? (
+                <span className="text-[11px] text-[#6c6c77]">Same hours</span>
+              ) : !item.enabled ? (
+                <span className="text-[11px] text-[#6c6c77]">Turns it on</span>
               ) : null}
             </button>
           );
@@ -120,15 +127,15 @@ export function CopyHoursPopover({
         </button>
         <button
           type="button"
-          disabled={selectedKeys.length === 0}
-          onClick={() => onApply(selectedKeys)}
+          disabled={selectedDays.length === 0}
+          onClick={() => onApply(selectedDays)}
           className={`h-[33px] px-[14px] rounded-[8px] text-[13px] font-semibold transition-colors ${
-            selectedKeys.length === 0
+            selectedDays.length === 0
               ? 'bg-[#e5e5e8] text-[#a6a6ad]'
               : 'bg-[#18171d] hover:bg-[#2a2933] text-white'
           }`}
         >
-          {ctaLabel}
+          {applyLabel}
         </button>
       </div>
     </div>

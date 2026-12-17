@@ -1,5 +1,5 @@
 interface UnsavedChangesModalProps {
-  mode: 'leave' | 'switch_tab' | null;
+  mode: 'leave' | 'tab' | null;
   onDiscard: () => void;
   onSaveAndContinue: () => void;
   onKeepEditing: () => void;
@@ -13,7 +13,7 @@ export function UnsavedChangesModal({
 }: UnsavedChangesModalProps) {
   if (!mode) return null;
 
-  const isTabSwitch = mode === 'switch_tab';
+  const isTab = mode === 'tab';
 
   return (
     <div
@@ -23,16 +23,15 @@ export function UnsavedChangesModal({
       aria-labelledby="unsaved-modal-title"
     >
       <div className="w-full max-w-[440px] bg-white rounded-[16px] shadow-[0px_12px_40px_0px_rgba(0,0,0,0.22)] border border-[#e2e0e6] p-[24px] flex flex-col gap-[16px]">
-        <div className="flex flex-col gap-[8px]">
-          <h2 id="unsaved-modal-title" className="text-[18px] font-semibold text-[#18171d]">
-            {isTabSwitch ? 'Save changes to availability?' : 'Save your changes?'}
-          </h2>
-          <p className="text-[14px] leading-[21px] text-[#5f5f69]">
-            {isTabSwitch
-              ? 'You changed your weekly hours. Save them before switching to Pricing?'
-              : 'You changed your weekly hours. If you leave now, your edits won’t be saved.'}
-          </p>
-        </div>
+        <h2 id="unsaved-modal-title" className="text-[18px] font-semibold text-[#18171d]">
+          {isTab ? 'Save changes to availability?' : 'Save your changes?'}
+        </h2>
+
+        <p className="text-[14px] leading-[21px] text-[#5f5f69]">
+          {isTab
+            ? 'You changed your weekly hours. Save them before switching to Pricing, or discard them.'
+            : 'You changed your weekly hours. If you leave now, your edits won’t be saved.'}
+        </p>
 
         <div className="grid grid-cols-2 gap-[10px]">
           <button
@@ -45,9 +44,9 @@ export function UnsavedChangesModal({
           <button
             type="button"
             onClick={onSaveAndContinue}
-            className="h-[42px] rounded-[8px] bg-[#18171d] hover:bg-[#2a2933] text-[14px] font-semibold text-white"
+            className="h-[40px] rounded-[8px] bg-[#18171d] hover:bg-[#2a2933] text-[14px] font-semibold text-white"
           >
-            {isTabSwitch ? 'Save availability' : 'Save and leave'}
+            {isTab ? 'Save availability' : 'Save and leave'}
           </button>
         </div>
 
@@ -56,7 +55,7 @@ export function UnsavedChangesModal({
           onClick={onKeepEditing}
           className="text-[13px] font-medium text-[#5f5f69] hover:text-[#18171d] text-center"
         >
-          {isTabSwitch ? 'Stay on Availability' : 'Keep editing'}
+          {isTab ? 'Stay on Availability' : 'Keep editing'}
         </button>
       </div>
     </div>

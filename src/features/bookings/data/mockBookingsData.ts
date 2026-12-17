@@ -1,9 +1,9 @@
 import type {
   BookingRules,
-  CallPricingConfig,
   CallRequest,
   DaySchedule,
   PastCall,
+  PricingConfig,
   TimeOffOverride,
   UpcomingCall,
 } from '../../../types/bookings';
@@ -118,8 +118,7 @@ export const INITIAL_PAST_CALLS: PastCall[] = [
 
 export const INITIAL_WEEKLY_SCHEDULE: DaySchedule[] = [
   {
-    key: 'monday',
-    label: 'Monday',
+    day: 'Monday',
     enabled: true,
     blocks: [
       { id: 'mon_1', start: '10:00 AM', end: '1:00 PM' },
@@ -127,8 +126,7 @@ export const INITIAL_WEEKLY_SCHEDULE: DaySchedule[] = [
     ],
   },
   {
-    key: 'tuesday',
-    label: 'Tuesday',
+    day: 'Tuesday',
     enabled: true,
     blocks: [
       { id: 'tue_1', start: '10:00 AM', end: '1:00 PM' },
@@ -136,14 +134,12 @@ export const INITIAL_WEEKLY_SCHEDULE: DaySchedule[] = [
     ],
   },
   {
-    key: 'wednesday',
-    label: 'Wednesday',
+    day: 'Wednesday',
     enabled: true,
     blocks: [{ id: 'wed_1', start: '10:00 AM', end: '6:00 PM' }],
   },
   {
-    key: 'thursday',
-    label: 'Thursday',
+    day: 'Thursday',
     enabled: true,
     blocks: [
       { id: 'thu_1', start: '11:00 AM', end: '1:00 PM' },
@@ -151,20 +147,17 @@ export const INITIAL_WEEKLY_SCHEDULE: DaySchedule[] = [
     ],
   },
   {
-    key: 'friday',
-    label: 'Friday',
+    day: 'Friday',
     enabled: true,
     blocks: [{ id: 'fri_1', start: '10:00 AM', end: '4:00 PM' }],
   },
   {
-    key: 'saturday',
-    label: 'Saturday',
+    day: 'Saturday',
     enabled: false,
     blocks: [],
   },
   {
-    key: 'sunday',
-    label: 'Sunday',
+    day: 'Sunday',
     enabled: false,
     blocks: [],
   },
@@ -172,11 +165,13 @@ export const INITIAL_WEEKLY_SCHEDULE: DaySchedule[] = [
 
 export const INITIAL_TIME_OFF: TimeOffOverride[] = [
   {
-    id: 'off_1',
+    id: 'off_oct_15',
     monthLabel: 'OCT',
-    dayRangeLabel: '15–18',
-    note: 'Travelling',
+    daysLabel: '15–18',
+    title: 'Travelling',
     subtitle: 'Unavailable all day',
+    startDay: 15,
+    endDay: 18,
   },
 ];
 
@@ -186,8 +181,9 @@ export const RECOMMENDED_BOOKING_RULES: BookingRules = {
   bookAheadDays: '30 days ahead',
 };
 
-export const INITIAL_PRICING_CONFIG: CallPricingConfig = {
-  video30Inr: 1500,
-  voice15Inr: 800,
-  brandCollabInr: 5000,
+export const INITIAL_PRICING: PricingConfig = {
+  video30Price: 1500,
+  voice15Price: 800,
+  videoEnabled: true,
+  voiceEnabled: true,
 };
