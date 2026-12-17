@@ -42,6 +42,7 @@ export function ProfileCompletionPage() {
   }
 
   const isFormReady =
+    Boolean(avatarUrl) &&
     firstName.trim().length > 0 &&
     lastName.trim().length > 0 &&
     profileSchema.safeParse({ firstName, lastName, username }).success;
@@ -63,6 +64,11 @@ export function ProfileCompletionPage() {
   };
 
   const handleSubmit = async (values: ProfileFormValues) => {
+    if (!avatarUrl) {
+      setUploadError('Please upload a profile photo to continue.');
+      return;
+    }
+
     setUsernameError(undefined);
     setIsSubmitting(true);
     try {

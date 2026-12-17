@@ -64,13 +64,13 @@ export function WebsiteCustomizePage() {
             />
 
             {/* Bottom CTA Row (1:2492) */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[17px] max-w-[512px]">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[17px]">
               <Button
                 type="button"
                 onClick={handleCompleteBuilding}
                 disabled={isSaving}
                 fullWidth={false}
-                className="h-[52px] sm:h-[64px] sm:w-[278px] rounded-[8px] !bg-[#592eff] hover:!bg-[#4820db] active:!bg-[#3b18bf] text-white"
+                className="h-[52px] sm:h-[64px] sm:min-w-[278px] px-[16px] whitespace-nowrap rounded-[8px] !bg-[#592eff] hover:!bg-[#4820db] active:!bg-[#3b18bf] text-white"
               >
                 {isSaving ? 'Saving...' : 'Complete Building the Website'}
               </Button>
@@ -81,7 +81,7 @@ export function WebsiteCustomizePage() {
                 onClick={handleSkipToDashboard}
                 disabled={isSaving}
                 fullWidth={false}
-                className="h-[52px] sm:h-[64px] sm:w-[217px] rounded-[8px]"
+                className="h-[52px] sm:h-[64px] sm:min-w-[217px] px-[16px] whitespace-nowrap rounded-[8px]"
               >
                 Skip to Dashboard
               </Button>

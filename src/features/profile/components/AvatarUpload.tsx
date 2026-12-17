@@ -9,7 +9,7 @@ interface AvatarUploadProps {
   onValidationError: (message: string) => void;
 }
 
-const ACCEPTED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
+const ACCEPTED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg']);
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 export function AvatarUpload({
@@ -66,7 +66,7 @@ export function AvatarUpload({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept="image/png,image/jpeg"
         className="hidden"
         onChange={handleFileChange}
       />

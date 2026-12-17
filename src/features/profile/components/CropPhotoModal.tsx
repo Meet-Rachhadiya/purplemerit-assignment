@@ -16,6 +16,7 @@ export function CropPhotoModal({ imageSrc, onCancel, onSave }: CropPhotoModalPro
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [cropError, setCropError] = useState<string | undefined>();
+  const [dimensionWarning, setDimensionWarning] = useState<string | undefined>();
   const [isSaving, setIsSaving] = useState(false);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -124,6 +125,16 @@ export function CropPhotoModal({ imageSrc, onCancel, onSave }: CropPhotoModalPro
             src={imageSrc}
             alt="Crop preview"
             draggable={false}
+            onLoad={(e) => {
+              const target = e.currentTarget;
+              if (target.naturalWidth < 300 || target.naturalHeight < 300) {
+                setDimensionWarning(
+                  'This image is smaller than 300 × 300px and may appear blurry.'
+                );
+              } else {
+                setDimensionWarning(undefined);
+              }
+            }}
             onError={() => setCropError('Unable to load image. Please choose another file.')}
             style={{
               transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px)) scale(${zoom})`,
@@ -156,6 +167,7 @@ export function CropPhotoModal({ imageSrc, onCancel, onSave }: CropPhotoModalPro
         </div>
 
         {cropError && <FormError message={cropError} />}
+        {!cropError && dimensionWarning && <FormError message={dimensionWarning} />}
 
         <div className="grid grid-cols-2 gap-[12px] w-full items-center">
           <Button
