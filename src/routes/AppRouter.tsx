@@ -5,6 +5,7 @@ import { ExistingEmailPasswordPage } from '../features/auth/pages/ExistingEmailP
 import { NewEmailPasswordPage } from '../features/auth/pages/NewEmailPasswordPage';
 import { OtpVerificationPage } from '../features/auth/pages/OtpVerificationPage';
 import { ResetPasswordRequestPage } from '../features/auth/pages/ResetPasswordRequestPage';
+import { AvailabilityPage } from '../features/bookings/pages/AvailabilityPage';
 import { BookingsIntroPage } from '../features/bookings/pages/BookingsIntroPage';
 import { CallsDashboardPage } from '../features/bookings/pages/CallsDashboardPage';
 import { LandingPage } from '../features/landing/pages/LandingPage';
@@ -27,6 +28,7 @@ export function AppRouter() {
       <Route path="/dashboard" element={<DashboardHomePage />} />
       <Route path="/bookings" element={<BookingsIntroPage />} />
       <Route path="/bookings/calls" element={<CallsDashboardPage />} />
+      <Route path="/bookings/availability" element={<AvailabilityPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
