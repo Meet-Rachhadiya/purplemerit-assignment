@@ -177,7 +177,11 @@ export function ProfileCompletionPage() {
             type="submit"
             inactive={!isFormReady || isSubmitting}
             disabled={isSubmitting}
-            className="font-['Inter',sans-serif] font-medium"
+            className={`font-['Inter',sans-serif] font-medium ${
+              isFormReady && !isSubmitting
+                ? '!bg-[#592eff] hover:!bg-[#4820db] active:!bg-[#3b18bf] text-white'
+                : ''
+            }`}
           >
             {isSubmitting ? 'Saving...' : 'Continue'}
           </Button>
