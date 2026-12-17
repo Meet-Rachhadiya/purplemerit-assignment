@@ -1,0 +1,285 @@
+import {
+  BarChart2,
+  BookOpen,
+  Calendar,
+  ChevronRight,
+  ChevronsUpDown,
+  Handshake,
+  Home,
+  Images,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Wallet,
+  X,
+  Zap,
+} from 'lucide-react';
+import React, { useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuthSession } from '../../hooks/useAuthSession';
+
+interface CreatorWorkspaceLayoutProps {
+  children: React.ReactNode;
+}
+
+interface NavItem {
+  label: string;
+  to: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  badge?: string;
+  disabled?: boolean;
+}
+
+const OVERVIEW_ITEMS: NavItem[] = [
+  { label: 'Home', to: '/dashboard', icon: Home },
+  { label: 'Bookings', to: '/bookings', icon: Calendar },
+  { label: 'Messages', to: '/messages', icon: MessageCircle, disabled: true },
+  { label: 'Analytics', to: '/analytics', icon: BarChart2, disabled: true },
+];
+
+const MAIN_ITEMS: NavItem[] = [
+  { label: 'Brands & Work', to: '/brands', icon: Handshake, badge: '3', disabled: true },
+  { label: 'DM Automation', to: '/automation', icon: Zap, disabled: true },
+  { label: 'Scheduling Posts', to: '/scheduling', icon: Images, disabled: true },
+];
+
+const MORE_ITEMS: NavItem[] = [
+  { label: 'Wallet & Earnings', to: '/wallet', icon: Wallet, disabled: true },
+  { label: 'Learn & Earn', to: '/learn', icon: BookOpen, disabled: true },
+];
+
+export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps) {
+  const navigate = useNavigate();
+  const { user, logout } = useAuthSession();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
+  const displayName = user?.profile
+    ? `${user.profile.firstName} ${user.profile.lastName}`.trim()
+    : 'Aanya Kapoor';
+  const initials = displayName
+    .split(/\s+/)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .slice(0, 2)
+    .join('') || 'AK';
+  const username = user?.profile?.username || 'aanya';
+  const contactLabel = user?.email || user?.phone || 'aanya@example.com';
+
+  const handleLogout = () => {
+    logout();
+    navigate('/auth');
+  };
+
+  const renderNavSection = (title: string, items: NavItem[]) => (
+    <div className="flex flex-col gap-[2px]">
+      <div className="h-[26px] px-[10px] flex items-center">
+        <span className="text-[11px] font-semibold tracking-[0.04em] text-[#6c6c77] uppercase">
+          {title}
+        </span>
+      </div>
+
+      {items.map((item) => {
+        const Icon = item.icon;
+        if (item.disabled) {
+          return (
+            <button
+              key={item.label}
+              type="button"
+              disabled
+              title="Coming soon"
+              className="h-[42px] w-full px-[10px] rounded-[8px] flex items-center justify-between text-[#5f5f69] opacity-75 cursor-not-allowed"
+            >
+              <span className="flex items-center gap-[10px]">
+                <Icon className="size-[16px] shrink-0 text-[#5f5f69]" strokeWidth={1.75} />
+                <span className="text-[14px] font-medium leading-[24px]">{item.label}</span>
+              </span>
+              {item.badge && (
+                <span className="size-[18px] rounded-full border border-[#db332e] text-[#db332e] text-[11px] font-semibold flex items-center justify-center">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        }
+
+        return (
+          <NavLink
+            key={item.label}
+            to={item.to}
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              `h-[44px] w-full px-[11px] rounded-[8px] flex items-center justify-between transition-colors ${
+                isActive
+                  ? 'bg-[#f1f0ec] text-[#18171d] font-semibold'
+                  : 'text-[#5f5f69] hover:bg-[#fafaf8] hover:text-[#353241] font-medium'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <span className="flex items-center gap-[10px]">
+                <Icon
+                  className={`size-[16px] shrink-0 ${
+                    isActive ? 'text-[#18171d]' : 'text-[#5f5f69]'
+                  }`}
+                  strokeWidth={1.85}
+                />
+                <span className="text-[14px] leading-[24px]">{item.label}</span>
+              </span>
+            )}
+          </NavLink>
+        );
+      })}
+    </div>
+  );
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full w-[266px] bg-white border-r border-[#f0eeeb] px-[21px] py-[25px] justify-between select-none">
+      <div className="flex flex-col gap-[20px]">
+        {/* Brand Row */}
+        <div className="flex items-center gap-[8px] h-[24px]">
+          <span className="size-[24px] rounded-[6px] bg-[#18171d] shrink-0 block" />
+          <span className="text-[16px] font-semibold leading-[24px] text-[#18171d]">
+            Creators.app
+          </span>
+        </div>
+
+        {/* YOUR WEBSITE Pill */}
+        <div className="flex flex-col gap-[8px]">
+          <div className="h-[26px] flex items-center">
+            <span className="text-[11px] font-semibold tracking-[0.04em] text-[#6c6c77] uppercase">
+              YOUR WEBSITE
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              navigate('/onboarding/website');
+            }}
+            className="h-[56px] w-full px-[12px] rounded-full border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] transition-colors flex items-center justify-between gap-[10px]"
+          >
+            <span className="flex items-center gap-[10px] min-w-0">
+              <span className="size-[32px] rounded-full bg-[#18171d] text-white text-[12px] font-semibold overflow-hidden flex items-center justify-center shrink-0">
+                {user?.profile?.avatarUrl ? (
+                  <img
+                    src={user.profile.avatarUrl}
+                    alt={displayName}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  initials
+                )}
+              </span>
+              <span className="text-[13px] font-medium text-[#353241] truncate">
+                creators.app/{username}
+              </span>
+            </span>
+            <ChevronRight className="size-[16px] text-[#5f5f69] shrink-0" />
+          </button>
+        </div>
+
+        {/* Nav Sections */}
+        <nav className="flex flex-col gap-[20px]" aria-label="Creator workspace">
+          {renderNavSection('OVERVIEW', OVERVIEW_ITEMS)}
+          {renderNavSection('MAIN', MAIN_ITEMS)}
+          {renderNavSection('MORE', MORE_ITEMS)}
+        </nav>
+      </div>
+
+      {/* Bottom Account Block (224x63) */}
+      <div className="relative pt-4">
+        {accountMenuOpen && (
+          <div className="absolute bottom-[70px] left-0 right-0 bg-white border border-[#e2e0e6] rounded-[12px] shadow-[0px_4px_12px_0px_rgba(0,0,0,0.08)] p-1.5 z-20">
+            <button
+              type="button"
+              onClick={() => {
+                setAccountMenuOpen(false);
+                navigate('/onboarding/profile');
+              }}
+              className="w-full px-3 py-2 rounded-[8px] text-left text-[13px] font-medium text-[#353241] hover:bg-[#fafaf8]"
+            >
+              Edit Profile
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full px-3 py-2 rounded-[8px] text-left text-[13px] font-medium text-[#db332e] hover:bg-[#fdecec] flex items-center gap-2"
+            >
+              <LogOut className="size-3.5" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setAccountMenuOpen((p) => !p)}
+          className="h-[63px] w-full px-[11px] rounded-[12px] hover:bg-[#fafaf8] transition-colors flex items-center justify-between gap-[10px]"
+        >
+          <span className="flex items-center gap-[12px] min-w-0">
+            <span className="size-[32px] rounded-full bg-[#18171d] text-white text-[12px] font-semibold overflow-hidden flex items-center justify-center shrink-0">
+              {user?.profile?.avatarUrl ? (
+                <img
+                  src={user.profile.avatarUrl}
+                  alt={displayName}
+                  className="size-full object-cover"
+                />
+              ) : (
+                initials
+              )}
+            </span>
+            <span className="flex flex-col items-start min-w-0">
+              <span className="text-[14px] font-semibold leading-[20px] text-[#353241] truncate max-w-[130px]">
+                {displayName}
+              </span>
+              <span className="text-[12px] font-normal leading-[16px] text-[#6c6c77] truncate max-w-[130px]">
+                {contactLabel}
+              </span>
+            </span>
+          </span>
+          <ChevronsUpDown className="size-[16px] text-[#5f5f69] shrink-0" />
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen w-full bg-[#fafaf8] flex flex-col lg:flex-row text-[#353241]">
+      {/* Mobile Top Bar */}
+      <header className="lg:hidden h-[56px] bg-white border-b border-[#f0eeeb] px-4 flex items-center justify-between sticky top-0 z-30">
+        <div className="flex items-center gap-2">
+          <span className="size-6 rounded-[6px] bg-[#18171d] block" />
+          <span className="text-[16px] font-semibold text-[#18171d]">Creators.app</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((p) => !p)}
+          aria-label="Toggle navigation"
+          className="p-2 rounded-[8px] text-[#353241] hover:bg-[#f1f0ec]"
+        >
+          {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+        </button>
+      </header>
+
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden lg:block sticky top-0 h-screen shrink-0">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/30"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative z-50 h-full">{sidebarContent}</div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 bg-white">{children}</main>
+    </div>
+  );
+}

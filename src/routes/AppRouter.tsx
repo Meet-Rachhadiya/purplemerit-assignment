@@ -5,10 +5,11 @@ import { ExistingEmailPasswordPage } from '../features/auth/pages/ExistingEmailP
 import { NewEmailPasswordPage } from '../features/auth/pages/NewEmailPasswordPage';
 import { OtpVerificationPage } from '../features/auth/pages/OtpVerificationPage';
 import { ResetPasswordRequestPage } from '../features/auth/pages/ResetPasswordRequestPage';
+import { BookingsIntroPage } from '../features/bookings/pages/BookingsIntroPage';
 import { LandingPage } from '../features/landing/pages/LandingPage';
 import { ProfileCompletionPage } from '../features/profile/pages/ProfileCompletionPage';
 import { WebsiteCustomizePage } from '../features/website/pages/WebsiteCustomizePage';
-import { OnboardingCompletePage } from '../features/workspace/pages/OnboardingCompletePage';
+import { DashboardHomePage } from '../features/workspace/pages/DashboardHomePage';
 
 export function AppRouter() {
   return (
@@ -22,7 +23,9 @@ export function AppRouter() {
       <Route path="/auth/otp" element={<OtpVerificationPage />} />
       <Route path="/onboarding/profile" element={<ProfileCompletionPage />} />
       <Route path="/onboarding/website" element={<WebsiteCustomizePage />} />
-      <Route path="/dashboard" element={<OnboardingCompletePage mode="dashboard" />} />
+      <Route path="/dashboard" element={<DashboardHomePage />} />
+      <Route path="/bookings" element={<BookingsIntroPage />} />
+      <Route path="/bookings/calls" element={<BookingsIntroPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
