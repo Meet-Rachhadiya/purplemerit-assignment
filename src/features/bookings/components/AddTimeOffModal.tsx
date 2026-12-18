@@ -38,20 +38,19 @@ export function AddTimeOffModal({
 
   const handleDayClick = (day: number) => {
     if (isDayBlocked(day)) return;
-    if (rangeStart === rangeEnd && day >= rangeStart) {
-      const start = Math.min(rangeStart, day);
-      const end = Math.max(rangeStart, day);
-      const crossesExistingTimeOff = monthOverrides.some(
-        (override) => start <= override.endDay && override.startDay <= end
-      );
-      if (crossesExistingTimeOff) {
-        setRangeStart(day);
-        setRangeEnd(day);
-        return;
-      }
-      setRangeEnd(day);
-    } else {
+    const start = rangeStart === rangeEnd ? Math.min(rangeStart, day) : Math.min(rangeStart, day);
+    const end = rangeStart === rangeEnd ? Math.max(rangeStart, day) : Math.max(rangeEnd, day);
+    const crossesExistingTimeOff = monthOverrides.some(
+      (override) => start <= override.endDay && override.startDay <= end
+    );
+    if (crossesExistingTimeOff) return;
+
+    if (rangeStart === rangeEnd) {
       setRangeStart(day);
+      setRangeEnd(day >= rangeStart ? day : rangeStart);
+    } else if (day < rangeStart) {
+      setRangeStart(day);
+    } else {
       setRangeEnd(day);
     }
   };
@@ -167,7 +166,9 @@ export function AddTimeOffModal({
 
             {Array.from({ length: daysInMonth }, (_, idx) => idx + 1).map((day) => {
               const blocked = isDayBlocked(day);
-              const selected = !blocked && day >= start && day <= end;
+              const inSelectedRange = !blocked && day >= start && day <= end;
+              const selectedEndpoint = inSelectedRange && (day === start || day === end);
+              const selectedInterior = inSelectedRange && day > start && day < end;
               return (
                 <button
                   key={day}
@@ -177,8 +178,10 @@ export function AddTimeOffModal({
                   className={`h-[36px] rounded-[8px] text-[13px] font-medium flex items-center justify-center transition-colors ${
                     blocked
                       ? 'bg-[#f1f0ec] text-[#929292] line-through cursor-not-allowed'
-                      : selected
+                      : selectedEndpoint
                         ? 'bg-[#18171d] text-white'
+                        : selectedInterior
+                          ? 'bg-[#f1f0ec] text-[#18171d]'
                         : 'text-[#18171d] hover:bg-[#fafaf8]'
                   }`}
                 >
