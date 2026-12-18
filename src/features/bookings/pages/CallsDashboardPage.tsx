@@ -3,8 +3,6 @@ import {
   Check,
   ChevronRight,
   Clock,
-  ExternalLink,
-  Link2,
   MoreHorizontal,
   Phone,
   Radio,
@@ -52,7 +50,6 @@ export function CallsDashboardPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [activeLobbyCall, setActiveLobbyCall] = useState<UpcomingCall | null>(null);
-  const [bookingLinkCopied, setBookingLinkCopied] = useState(false);
 
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -61,8 +58,6 @@ export function CallsDashboardPage() {
   const pendingRequests = requests.filter((r) => r.status === 'pending');
   const nextCall = upcomingCalls[0];
   const showCallStatePreview = new URLSearchParams(window.location.search).get('preview') === 'calls';
-  const username = user.profile?.username || 'aanya';
-  const bookingLink = `https://creator.link/${username}`;
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -136,16 +131,6 @@ export function CallsDashboardPage() {
     showToast(`Call with ${call.fanName} cancelled · Refund initiated`);
   };
 
-  const handleCopyBookingLink = async () => {
-    try {
-      await navigator.clipboard.writeText(bookingLink);
-      setBookingLinkCopied(true);
-      window.setTimeout(() => setBookingLinkCopied(false), 2000);
-    } catch {
-      showToast('Unable to copy the booking link. Please copy it manually.');
-    }
-  };
-
   const setNextCallStage = (stage: UpcomingCallStage) => {
     if (!nextCall) return;
     setUpcomingCalls((prev) =>
@@ -173,10 +158,10 @@ export function CallsDashboardPage() {
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-col gap-[4px]">
             <h1 className="text-[26px] sm:text-[28px] font-semibold leading-[31px] text-[#18171d]">
-              Calls
+              Bookings
             </h1>
             <p className="text-[14px] leading-[18px] text-[#5f5f69]">
-              Manage 1:1 call requests from fans and brands.
+              Manage 1:1 call requests from fans, and your upcoming calls.
             </p>
           </div>
 
@@ -186,7 +171,7 @@ export function CallsDashboardPage() {
             className="h-[42px] px-[18px] rounded-[8px] border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] text-[14px] font-semibold text-[#18171d] inline-flex items-center gap-[8px] self-start sm:self-auto transition-colors"
           >
             <Calendar className="size-[16px] text-[#353241]" />
-            <span>Manage availability</span>
+            <span>Manage availability &amp; Pricing</span>
           </button>
         </header>
 
@@ -197,13 +182,13 @@ export function CallsDashboardPage() {
               key={stat.id}
               className="bg-white border border-[#e2e0e6] rounded-[12px] p-[16px] flex flex-col justify-between min-h-[124px]"
             >
-              <div className="flex items-start gap-[10px]">
-                <span className="size-[22px] rounded-[6px] bg-[#f1f0ec] flex items-center justify-center shrink-0 mt-0.5">
-                  <Radio className="size-[13px] text-[#353241]" />
+              <div className="flex items-center gap-[6px] rounded-[4px] bg-[#f3f3f3] px-[6px] py-[6px]">
+                <span className="size-[16px] rounded-[4px] bg-[#e9e2ef] flex items-center justify-center shrink-0">
+                  <Radio className="size-[11px] text-[#18171d]" />
                 </span>
-                <div className="flex flex-col gap-[4px]">
-                  <span className="text-[13px] font-medium text-[#5f5f69]">{stat.label}</span>
-                  <span className="text-[20px] font-semibold text-[#18171d]">{stat.value}</span>
+                <div className="flex min-w-0 flex-col gap-[2px]">
+                  <span className="text-[12px] font-medium text-[#777777]">{stat.label}</span>
+                  <span className="text-[16px] leading-[18px] font-semibold text-[#18171d]">{stat.value}</span>
                 </div>
               </div>
 
@@ -524,18 +509,18 @@ export function CallsDashboardPage() {
           {/* Right Column (3:4070) */}
           <aside className="flex flex-col gap-[16px]">
             {nextCall && (
-              <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[20px] flex flex-col gap-[14px]">
+              <div className="bg-[#18171d] text-white border border-[#18171d] rounded-[12px] p-[16px] flex flex-col gap-[12px]">
                 <div className="flex items-center justify-between">
                   <span
                     className={`h-[22px] px-[10px] rounded-full text-[11.5px] font-semibold inline-flex items-center ${
                       nextCall.stage === 'live'
                         ? 'bg-[#c6ede5] text-[#18171d]'
-                        : 'bg-[#e5deeb] text-[#613584]'
+                        : 'bg-[#35343b] text-white'
                     }`}
                   >
                     {nextCall.stage === 'live' ? 'Live now' : 'Next call'}
                   </span>
-                  <span className="text-[12px] font-medium text-[#5f5f69]">
+                  <span className="text-[12px] font-medium text-white">
                     {nextCall.stage === 'scheduled'
                       ? 'in 2h 15m'
                       : nextCall.stage === 'join_window'
@@ -545,38 +530,37 @@ export function CallsDashboardPage() {
                 </div>
 
                 <div className="flex items-center gap-[12px]">
-                  <FanAvatar
-                    name={nextCall.fanName}
-                    initials={nextCall.avatarInitials}
-                    className="size-[40px] rounded-full bg-[#f1f0ec] text-[#18171d] text-[15px] font-semibold flex items-center justify-center shrink-0"
-                  />
+                  <span className="size-[40px] rounded-full bg-[#35343b] text-white text-[15px] font-semibold flex items-center justify-center shrink-0">
+                    {nextCall.avatarInitials}
+                  </span>
                   <div className="min-w-0">
-                    <p className="text-[15px] font-semibold text-[#18171d] truncate">
+                    <p className="text-[14px] font-semibold text-white truncate">
                       {nextCall.fanName}
                     </p>
-                    <p className="text-[12.5px] text-[#5f5f69] truncate">
+                    <p className="text-[11.5px] text-[#c2c1c7] truncate">
                       Today · 4:00 PM · {nextCall.medium === 'video' ? 'Video' : 'Voice'} ·{' '}
                       {nextCall.durationMinutes} min
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={nextCall.stage === 'scheduled'}
-                  onClick={() => setActiveLobbyCall(nextCall)}
-                  className={`h-[36px] w-full rounded-[8px] text-[13px] font-semibold transition-colors ${
-                    nextCall.stage === 'scheduled'
-                      ? 'bg-[#e5e5e8] text-[#a6a6ad]'
-                      : 'bg-[#18171d] hover:bg-[#2a2933] text-white'
-                  }`}
-                >
-                  {nextCall.stage === 'live' ? 'Join now' : 'Open lobby'}
-                </button>
+                {nextCall.stage === 'scheduled' ? (
+                  <div className="h-[27px] w-full rounded-[8px] bg-[#35343b] text-[11px] font-medium text-[#d4d3d8] flex items-center justify-center">
+                    Opens at 3:50 PM
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setActiveLobbyCall(nextCall)}
+                    className="h-[34px] w-full rounded-[8px] bg-white text-[#18171d] text-[13px] font-semibold transition-colors hover:bg-[#f1f0ec]"
+                  >
+                    {nextCall.stage === 'live' ? 'Join now' : 'Open lobby'}
+                  </button>
+                )}
 
-                <p className="text-[12px] text-[#6c6c77] text-center">
+                <p className="text-[10px] text-[#a4a3aa] text-center">
                   {nextCall.stage === 'scheduled'
-                    ? 'Opens 10 minutes before the call'
+                    ? 'You can join 10 minutes before the call.'
                     : nextCall.stage === 'join_window'
                       ? 'Join window is open'
                       : `${nextCall.fanName.split(' ')[0]} is waiting in the call`}
@@ -584,8 +568,8 @@ export function CallsDashboardPage() {
 
                 {/* Preview switcher for C1 / C48 / C50 call timing states */}
                 {showCallStatePreview && (
-                  <div className="pt-2 border-t border-[#f0eeeb] flex items-center justify-between gap-1 text-[11px]">
-                  <span className="text-[#6c6c77]">State:</span>
+                  <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-1 text-[11px]">
+                  <span className="text-[#a4a3aa]">State:</span>
                   <div className="flex items-center gap-1">
                     {(
                       [
@@ -601,7 +585,7 @@ export function CallsDashboardPage() {
                         className={`px-2 py-0.5 rounded font-medium ${
                           nextCall.stage === s.id
                             ? 'bg-[#18171d] text-white'
-                            : 'bg-[#f1f0ec] text-[#5f5f69]'
+                            : 'bg-[#35343b] text-[#d4d3d8]'
                         }`}
                       >
                         {s.label}
@@ -616,49 +600,20 @@ export function CallsDashboardPage() {
             {/* AI Banner (3:4086) */}
             <div className="bg-[#fafaf8] border border-[#e2e0e6] rounded-[12px] px-[16px] py-[14px] flex items-center justify-between gap-[12px]">
               <div className="flex items-center gap-[10px] min-w-0">
-                <Sparkles className="size-[16px] text-[#592eff] shrink-0" />
+                <Sparkles className="size-[16px] text-[#18171d] shrink-0" />
                 <p className="text-[12.5px] leading-[17px] text-[#353241]">
-                  Your AI agent spoke with 2 brands — Zomato &amp; Boat
+                  Your AI agent spoke with 2 brands — Zomato and Lenskart
                 </p>
               </div>
               <button
                 type="button"
                 className="text-[12px] font-semibold text-[#18171d] inline-flex items-center gap-[2px] shrink-0 hover:underline"
               >
-                <span>View</span>
+                <span>View all</span>
                 <ChevronRight className="size-[12px]" />
               </button>
             </div>
 
-            <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[20px] flex flex-col gap-[12px]">
-              <h2 className="text-[14px] font-semibold text-[#18171d]">Your booking link</h2>
-              <p className="text-[12.5px] leading-[18px] text-[#5f5f69]">
-                One link for your bio, stories, emails, and media kit. Fans and brands can book
-                from the same page and tell you who they are.
-              </p>
-              <div className="flex items-center justify-between gap-3 rounded-[8px] border border-[#e2e0e6] px-[12px] py-[9px]">
-                <span className="flex min-w-0 items-center gap-[8px] text-[13px] font-medium text-[#18171d]">
-                  <Link2 className="size-[14px] shrink-0 text-[#5f5f69]" />
-                  <span className="truncate">creator.link/{username}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopyBookingLink}
-                  className="h-[32px] shrink-0 rounded-[7px] border border-[#e2e0e6] px-[11px] text-[12px] font-semibold text-[#18171d] hover:bg-[#fafaf8]"
-                >
-                  {bookingLinkCopied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <a
-                href={bookingLink}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-[6px] text-[12.5px] font-medium text-[#353241] hover:text-[#18171d]"
-              >
-                <ExternalLink className="size-[13px]" />
-                <span>Preview booking page</span>
-              </a>
-            </div>
           </aside>
         </div>
 
