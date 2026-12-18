@@ -10,9 +10,8 @@ interface AddTimeOffModalProps {
 }
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-// October 2026 starts on Thursday (index 3 in Mon-Sun grid)
-const OCTOBER_OFFSET = 3;
-const OCTOBER_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+const getMonthOffset = (date: Date) =>
+  (new Date(date.getFullYear(), date.getMonth(), 1).getDay() + 6) % 7;
 
 export function AddTimeOffModal({
   isOpen,
@@ -20,18 +19,36 @@ export function AddTimeOffModal({
   onCancel,
   onAdd,
 }: AddTimeOffModalProps) {
+  const [visibleMonth, setVisibleMonth] = useState(() => new Date(2026, 9, 1));
   const [rangeStart, setRangeStart] = useState<number>(20);
   const [rangeEnd, setRangeEnd] = useState<number>(22);
   const [note, setNote] = useState('Goa shoot');
 
   if (!isOpen) return null;
 
+  const year = visibleMonth.getFullYear();
+  const month = visibleMonth.getMonth();
+  const monthLabel = visibleMonth.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const monthOverrides = existingOverrides.filter(
+    (override) => override.monthLabel === monthLabel && override.year === year
+  );
   const isDayBlocked = (day: number) =>
-    existingOverrides.some((o) => day >= o.startDay && day <= o.endDay);
+    monthOverrides.some((override) => day >= override.startDay && day <= override.endDay);
 
   const handleDayClick = (day: number) => {
     if (isDayBlocked(day)) return;
     if (rangeStart === rangeEnd && day >= rangeStart) {
+      const start = Math.min(rangeStart, day);
+      const end = Math.max(rangeStart, day);
+      const crossesExistingTimeOff = monthOverrides.some(
+        (override) => start <= override.endDay && override.startDay <= end
+      );
+      if (crossesExistingTimeOff) {
+        setRangeStart(day);
+        setRangeEnd(day);
+        return;
+      }
       setRangeEnd(day);
     } else {
       setRangeStart(day);
@@ -44,21 +61,25 @@ export function AddTimeOffModal({
   const totalDays = end - start + 1;
 
   const formatSummary = () => {
-    const dayNames = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'];
-    const startName = dayNames[(start - 1) % 7];
-    const endName = dayNames[(end - 1) % 7];
+    const startLabel = new Date(year, month, start).toLocaleDateString('en-US', {
+      weekday: 'short', month: 'short', day: 'numeric',
+    });
+    const endLabel = new Date(year, month, end).toLocaleDateString('en-US', {
+      weekday: 'short', month: 'short', day: 'numeric',
+    });
     if (start === end) {
-      return `${startName}, Oct ${start} · 1 day off`;
+      return `${startLabel} · 1 day unavailable`;
     }
-    return `${startName}, Oct ${start} – ${endName}, Oct ${end} · ${totalDays} days off`;
+    return `${startLabel} – ${endLabel} · ${totalDays} days unavailable`;
   };
 
-  const hasAffectedCalls = start <= 22 && end >= 21;
+  const hasAffectedCalls = year === 2026 && month === 9 && start <= 22 && end >= 21;
 
   const handleSubmit = () => {
     onAdd({
       id: `off_${Date.now()}`,
-      monthLabel: 'OCT',
+      monthLabel,
+      year,
       daysLabel: start === end ? `${start}` : `${start}–${end}`,
       title: note.trim() || 'Time off',
       subtitle: 'Unavailable all day',
@@ -79,10 +100,10 @@ export function AddTimeOffModal({
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-[4px]">
             <h2 id="add-timeoff-title" className="text-[20px] font-semibold text-[#18171d]">
-              Add time off
+              Add unavailable days
             </h2>
             <p className="text-[13px] text-[#5f5f69]">
-              Block days off, or change your hours on specific dates.
+              Pick the days you&apos;re not available. No one can book you on these days.
             </p>
           </div>
           <button
@@ -100,14 +121,30 @@ export function AddTimeOffModal({
           <div className="flex items-center justify-between mb-1">
             <button
               type="button"
+              onClick={() => {
+                setVisibleMonth(
+                  (current) => new Date(current.getFullYear(), current.getMonth() - 1, 1)
+                );
+                setRangeStart(1);
+                setRangeEnd(1);
+              }}
               aria-label="Previous month"
               className="p-1 text-[#5f5f69] hover:text-[#18171d]"
             >
               <ChevronLeft className="size-[14px]" />
             </button>
-            <span className="text-[14px] font-semibold text-[#18171d]">October 2026</span>
+            <span className="text-[14px] font-semibold text-[#18171d]">
+              {visibleMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            </span>
             <button
               type="button"
+              onClick={() => {
+                setVisibleMonth(
+                  (current) => new Date(current.getFullYear(), current.getMonth() + 1, 1)
+                );
+                setRangeStart(1);
+                setRangeEnd(1);
+              }}
               aria-label="Next month"
               className="p-1 text-[#5f5f69] hover:text-[#18171d]"
             >
@@ -124,11 +161,11 @@ export function AddTimeOffModal({
           </div>
 
           <div className="grid grid-cols-7 gap-y-1">
-            {Array.from({ length: OCTOBER_OFFSET }).map((_, idx) => (
+            {Array.from({ length: getMonthOffset(visibleMonth) }).map((_, idx) => (
               <span key={`empty-${idx}`} className="h-[36px]" />
             ))}
 
-            {OCTOBER_DAYS.map((day) => {
+            {Array.from({ length: daysInMonth }, (_, idx) => idx + 1).map((day) => {
               const blocked = isDayBlocked(day);
               const selected = !blocked && day >= start && day <= end;
               return (
@@ -151,9 +188,11 @@ export function AddTimeOffModal({
             })}
           </div>
 
-          {existingOverrides.length > 0 && (
+          {monthOverrides.length > 0 && (
             <p className="text-[11.5px] text-[#6c6c77] pt-1">
-              Oct {existingOverrides[0].daysLabel} is already off ({existingOverrides[0].title})
+              {visibleMonth.toLocaleDateString('en-US', { month: 'short' })}{' '}
+              {monthOverrides.map((override) => override.daysLabel).join(', ')} is already unavailable
+              ({monthOverrides.map((override) => override.title).join(', ')})
             </p>
           )}
         </div>
@@ -197,7 +236,8 @@ export function AddTimeOffModal({
               </div>
             </div>
             <p className="text-[12px] text-[#5f5f69] pl-[22px]">
-              These calls stay booked. If you can’t make them, cancel them from Calls.
+              These calls stay booked. If you can&apos;t make them, cancel them from Upcoming —
+              they&apos;ll get your booking link to pick another time.
             </p>
           </div>
         )}
@@ -216,7 +256,7 @@ export function AddTimeOffModal({
             onClick={handleSubmit}
             className="h-[40px] px-[18px] rounded-[8px] bg-[#18171d] hover:bg-[#2a2933] text-[14px] font-semibold text-white"
           >
-            Add time off
+            Add unavailable days
           </button>
         </div>
       </div>

@@ -30,20 +30,25 @@ import {
 
 type AvailabilityTab = 'availability' | 'pricing';
 
-const TIME_OPTIONS = [
-  '9:00 AM',
-  '10:00 AM',
-  '11:00 AM',
-  '12:00 PM',
-  '1:00 PM',
-  '2:00 PM',
-  '3:00 PM',
-  '4:00 PM',
-  '5:00 PM',
-  '6:00 PM',
-  '7:00 PM',
-  '8:00 PM',
-];
+const TIME_OPTIONS = Array.from({ length: 36 }, (_, index) => {
+  const totalMinutes = 6 * 60 + index * 30;
+  const hour = Math.floor(totalMinutes / 60);
+  const minute = totalMinutes % 60;
+  const period = hour < 12 ? 'AM' : 'PM';
+  const displayHour = hour % 12 || 12;
+  return `${displayHour}:${String(minute).padStart(2, '0')} ${period}`;
+});
+
+function toMinutes(time: string): number {
+  const [clock, period] = time.split(' ');
+  const [rawHour, rawMinute] = clock.split(':').map(Number);
+  const hour = rawHour % 12 + (period === 'PM' ? 12 : 0);
+  return hour * 60 + rawMinute;
+}
+
+function rangesOverlap(start: number, end: number, otherStart: number, otherEnd: number) {
+  return start < otherEnd && otherStart < end;
+}
 
 export function AvailabilityPage() {
   const navigate = useNavigate();
@@ -64,8 +69,8 @@ export function AvailabilityPage() {
 
   // Inline + Add hours (C25)
   const [addingDay, setAddingDay] = useState<DayKey | null>(null);
-  const [newStart, setNewStart] = useState('5:00 PM');
-  const [newEnd, setNewEnd] = useState('7:00 PM');
+  const [newStart, setNewStart] = useState('7:00 PM');
+  const [newEnd, setNewEnd] = useState('9:00 PM');
 
   // Popover & Modals
   const [copySourceDay, setCopySourceDay] = useState<DayKey | null>(null);
@@ -116,6 +121,16 @@ export function AvailabilityPage() {
   };
 
   const handleAddInlineBlock = (day: DayKey) => {
+    const start = toMinutes(newStart);
+    const end = toMinutes(newEnd);
+    const blocks = schedules.find((item) => item.day === day)?.blocks ?? [];
+    if (
+      end <= start ||
+      blocks.some((block) => rangesOverlap(start, end, toMinutes(block.start), toMinutes(block.end)))
+    ) {
+      return;
+    }
+
     setSchedules((prev) =>
       prev.map((item) =>
         item.day === day
@@ -132,6 +147,28 @@ export function AvailabilityPage() {
     );
     setAddingDay(null);
     setIsDirty(true);
+  };
+
+  const getValidEndOptions = (day: DayKey, startTime: string) => {
+    const start = toMinutes(startTime);
+    const blocks = schedules.find((item) => item.day === day)?.blocks ?? [];
+    return TIME_OPTIONS.filter((option) => {
+      const end = toMinutes(option);
+      return (
+        end > start &&
+        blocks.every(
+          (block) => !rangesOverlap(start, end, toMinutes(block.start), toMinutes(block.end))
+        )
+      );
+    });
+  };
+
+  const isTimeInUse = (day: DayKey, time: string) => {
+    const minutes = toMinutes(time);
+    const blocks = schedules.find((item) => item.day === day)?.blocks ?? [];
+    return blocks.some(
+      (block) => minutes >= toMinutes(block.start) && minutes < toMinutes(block.end)
+    );
   };
 
   const handleCopyApply = (targetDays: DayKey[]) => {
@@ -351,12 +388,24 @@ export function AvailabilityPage() {
                           <select
                             aria-label="Start time"
                             value={newStart}
-                            onChange={(e) => setNewStart(e.target.value)}
+                            onChange={(e) => {
+                              const nextStart = e.target.value;
+                              const validEnds = getValidEndOptions(item.day, nextStart);
+                              setNewStart(nextStart);
+                              if (!validEnds.includes(newEnd)) setNewEnd(validEnds[0] ?? '');
+                            }}
                             className="text-[12.5px] bg-transparent outline-none font-medium text-[#18171d]"
                           >
                             {TIME_OPTIONS.map((t) => (
-                              <option key={t} value={t}>
-                                {t}
+                              <option
+                                key={t}
+                                value={t}
+                                disabled={
+                                  isTimeInUse(item.day, t) ||
+                                  getValidEndOptions(item.day, t).length === 0
+                                }
+                              >
+                                {t}{isTimeInUse(item.day, t) ? ' · In use' : ''}
                               </option>
                             ))}
                           </select>
@@ -368,15 +417,20 @@ export function AvailabilityPage() {
                             className="text-[12.5px] bg-transparent outline-none font-medium text-[#18171d]"
                           >
                             {TIME_OPTIONS.map((t) => (
-                              <option key={t} value={t}>
-                                {t}
+                              <option
+                                key={t}
+                                value={t}
+                                disabled={!getValidEndOptions(item.day, newStart).includes(t)}
+                              >
+                                {t}{isTimeInUse(item.day, t) ? ' · In use' : ''}
                               </option>
                             ))}
                           </select>
                           <button
                             type="button"
+                            disabled={!getValidEndOptions(item.day, newStart).includes(newEnd)}
                             onClick={() => handleAddInlineBlock(item.day)}
-                            className="px-2 py-0.5 rounded bg-[#18171d] text-white text-[11.5px] font-semibold"
+                            className="px-2 py-0.5 rounded bg-[#18171d] text-white text-[11.5px] font-semibold disabled:bg-[#e5e5e8] disabled:text-[#a6a6ad]"
                           >
                             Add
                           </button>
@@ -397,6 +451,11 @@ export function AvailabilityPage() {
                         >
                           <Plus className="size-[14px]" />
                         </button>
+                      )}
+                      {addingDay === item.day && (
+                        <span className="basis-full text-[10.5px] text-[#929292]">
+                          Times already in your hours are unavailable.
+                        </span>
                       )}
                     </div>
 
@@ -438,10 +497,10 @@ export function AvailabilityPage() {
               {/* Time Off & Overrides Card */}
               <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[21px] flex flex-col gap-[12px]">
                 <h2 className="text-[15px] font-semibold text-[#18171d]">
-                  Time off &amp; overrides
+                  Unavailable days
                 </h2>
                 <p className="text-[12.5px] text-[#5f5f69]">
-                  Block specific dates when you’re travelling or unavailable.
+                    No one can book you on these days. If your AI agent is on, it still takes brand calls.
                 </p>
 
                 {timeOff.map((off) => (
@@ -485,7 +544,7 @@ export function AvailabilityPage() {
                   onClick={() => setShowTimeOffModal(true)}
                   className="h-[35px] w-full rounded-[8px] border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] text-[13px] font-semibold text-[#18171d] transition-colors"
                 >
-                  Add time off or override
+                  Add unavailable days
                 </button>
               </div>
 

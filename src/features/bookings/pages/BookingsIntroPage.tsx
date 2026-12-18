@@ -12,7 +12,7 @@ export function BookingsIntroPage() {
   }
 
   const handleStartSetup = () => {
-    navigate('/bookings/calls');
+    navigate('/bookings/availability');
   };
 
   return (

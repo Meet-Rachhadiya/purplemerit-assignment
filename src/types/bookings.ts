@@ -71,6 +71,7 @@ export interface DaySchedule {
 export interface TimeOffOverride {
   id: string;
   monthLabel: string;
+  year: number;
   daysLabel: string;
   title: string;
   subtitle: string;

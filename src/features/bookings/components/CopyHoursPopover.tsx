@@ -35,7 +35,13 @@ export function CopyHoursPopover({
 
   const [selectedDays, setSelectedDays] = useState<DayKey[]>(() =>
     otherDays
-      .filter((s) => s.enabled && !blocksMatch(s.blocks, sourceBlocks))
+      .filter(
+        (s) =>
+          s.day !== 'Saturday' &&
+          s.day !== 'Sunday' &&
+          s.enabled &&
+          !blocksMatch(s.blocks, sourceBlocks)
+      )
       .map((s) => s.day)
   );
 

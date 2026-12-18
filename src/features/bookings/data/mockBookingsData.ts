@@ -153,8 +153,8 @@ export const INITIAL_WEEKLY_SCHEDULE: DaySchedule[] = [
   },
   {
     day: 'Saturday',
-    enabled: false,
-    blocks: [],
+    enabled: true,
+    blocks: [{ id: 'sat_1', start: '11:00 AM', end: '2:00 PM' }],
   },
   {
     day: 'Sunday',
@@ -170,6 +170,7 @@ export const INITIAL_TIME_OFF: TimeOffOverride[] = [
     daysLabel: '15–18',
     title: 'Travelling',
     subtitle: 'Unavailable all day',
+    year: 2026,
     startDay: 15,
     endDay: 18,
   },
