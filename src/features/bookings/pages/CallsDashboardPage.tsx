@@ -57,6 +57,7 @@ export function CallsDashboardPage() {
   const [activeLobbyCall, setActiveLobbyCall] = useState<UpcomingCall | null>(null);
   const [hasDeclinedRequest, setHasDeclinedRequest] = useState(false);
   const [undoDecline, setUndoDecline] = useState<CallRequest | null>(null);
+  const [undoCancelledCalls, setUndoCancelledCalls] = useState<UpcomingCall[] | null>(null);
 
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -70,9 +71,19 @@ export function CallsDashboardPage() {
   const username = user.profile?.username || 'aanya';
   const bookingLink = `https://creator.link/${username}`;
   const showCallStatePreview = new URLSearchParams(window.location.search).get('preview') === 'calls';
+  const isSuccessToast = Boolean(
+    undoDecline ||
+      undoCancelledCalls ||
+      toastMessage?.startsWith('All upcoming calls cancelled') ||
+      (toastMessage?.startsWith('Call with ') && toastMessage.includes(' cancelled'))
+  );
 
   const showToast = (msg: string) => {
     if (!msg.startsWith('Request declined')) setUndoDecline(null);
+    const isUpcomingCancellation =
+      msg.startsWith('All upcoming calls cancelled') ||
+      (msg.startsWith('Call with ') && msg.includes(' cancelled'));
+    if (!isUpcomingCancellation) setUndoCancelledCalls(null);
     setToastMessage(msg);
     window.setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
@@ -143,10 +154,33 @@ export function CallsDashboardPage() {
     setToastMessage(null);
   };
 
+  const handleUndoCancelAll = () => {
+    if (!undoCancelledCalls) return;
+    setUpcomingCalls(undoCancelledCalls);
+    setUndoCancelledCalls(null);
+    setToastMessage(null);
+  };
+
   const handleCancelUpcoming = (call: UpcomingCall) => {
+    const previousUpcomingCalls = upcomingCalls;
+    setUndoCancelledCalls(previousUpcomingCalls);
     setUpcomingCalls((prev) => prev.filter((item) => item.id !== call.id));
     setOpenMenuId(null);
     showToast(`Call with ${call.fanName} cancelled · Refund initiated`);
+    window.setTimeout(() => {
+      setUndoCancelledCalls((current) => (current === previousUpcomingCalls ? null : current));
+    }, 4000);
+  };
+
+  const handleCancelAllUpcoming = () => {
+    const previousUpcomingCalls = upcomingCalls;
+    setUndoCancelledCalls(previousUpcomingCalls);
+    setUpcomingCalls([]);
+    setOpenMenuId(null);
+    showToast('All upcoming calls cancelled · Refunds initiated');
+    window.setTimeout(() => {
+      setUndoCancelledCalls((current) => (current === previousUpcomingCalls ? null : current));
+    }, 4000);
   };
 
   const setNextCallStage = (stage: UpcomingCallStage) => {
@@ -739,19 +773,31 @@ export function CallsDashboardPage() {
           </aside>
         </div>
 
+        {upcomingCalls.length > 0 && (
+          <div className="w-full xl:w-[736px] self-start flex justify-center mt-[4px]">
+            <button
+              type="button"
+              onClick={handleCancelAllUpcoming}
+              className="h-[32px] px-[16px] rounded-[8px] bg-[#e5484d] hover:bg-[#cf343b] text-[12px] font-semibold text-white transition-colors"
+            >
+              Cancel all upcoming calls
+            </button>
+          </div>
+        )}
+
         {/* C32 Toast */}
         {toastMessage && (
           <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 text-white shadow-lg flex items-center gap-[7px] font-medium ${
-            undoDecline
-              ? 'bg-[#15934f] px-[14px] py-[8px] rounded-[8px] text-[10px]'
+            isSuccessToast
+              ? 'bg-[#15934f] px-[14px] py-[8px] rounded-[8px] text-[12px]'
               : 'bg-[#18171d] px-4 py-2.5 rounded-[10px] text-[13px]'
           }`}>
-            <Check className={`shrink-0 ${undoDecline ? 'size-[12px] text-white' : 'size-4 text-[#c6ede5]'}`} />
+            <Check className={`shrink-0 ${isSuccessToast ? 'size-[12px] text-white' : 'size-4 text-[#c6ede5]'}`} />
             <span>{toastMessage}</span>
-            {undoDecline && (
+            {(undoDecline || undoCancelledCalls) && (
               <button
                 type="button"
-                onClick={handleUndoDecline}
+                onClick={undoDecline ? handleUndoDecline : handleUndoCancelAll}
                 className="ml-[2px] font-semibold underline underline-offset-2 hover:text-white/80"
               >
                 Undo
