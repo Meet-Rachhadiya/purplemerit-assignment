@@ -102,10 +102,10 @@ export function DeclineRequestModal({
                 rows={3}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={`e.g. “So sorry ${firstName}, I’m travelling that day — feel free to pick another slot!”`}
-                className="w-full rounded-[8px] border border-[#e2e0e6] focus:border-[#18171d] outline-none p-[12px] text-[13.5px] text-[#18171d] placeholder:text-[#6c6c77] resize-none"
+                placeholder={`e.g. “So sorry ${firstName}, I’m travelling that day — would love to chat another time!”`}
+                className="w-full rounded-[8px] border border-[#e2e0e6] focus:border-[#18171d] outline-none p-[12px] pb-[30px] text-[13.5px] text-[#18171d] placeholder:text-[#6c6c77] resize-none"
               />
-              <span className="block text-right text-[11.5px] text-[#6c6c77] mt-1">
+              <span className="absolute bottom-[9px] right-[12px] text-[11.5px] text-[#6c6c77] pointer-events-none">
                 {note.length} / 300
               </span>
             </div>

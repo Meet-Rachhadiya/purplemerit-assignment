@@ -1,6 +1,5 @@
 import { Calendar, Clock, CreditCard, Phone, Video, X } from 'lucide-react';
 import type { CallRequest } from '../../../types/bookings';
-import { FanAvatar } from './FanAvatar';
 
 interface RequestDetailsDrawerProps {
   request: CallRequest | null;
@@ -30,13 +29,7 @@ export function RequestDetailsDrawer({
         <div className="p-6 sm:p-[28px] flex flex-col gap-[24px]">
           {/* Header */}
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-[14px]">
-              <FanAvatar
-                name={request.fanName}
-                initials={request.avatarInitials}
-                className="size-[48px] rounded-full bg-[#e5deeb] text-[#613584] text-[16px] font-semibold flex items-center justify-center shrink-0"
-              />
-              <div className="flex flex-col gap-[6px]">
+            <div className="min-w-0 flex flex-col gap-[6px]">
                 <h2 className="text-[20px] font-semibold text-[#18171d] leading-tight">
                   {request.fanName}
                 </h2>
@@ -52,7 +45,6 @@ export function RequestDetailsDrawer({
                     <span>Respond in {request.respondWithinHours}h</span>
                   </span>
                 </div>
-              </div>
             </div>
 
             <button
@@ -92,7 +84,7 @@ export function RequestDetailsDrawer({
                   {request.dateLabel} · {request.timeRangeLabel} IST
                 </span>
                 {request.conflictNotice && (
-                  <span className="text-[12.5px] text-[#7c4a03]">{request.conflictNotice}</span>
+                  <span className="text-[12.5px] text-[#8A8A96]">{request.conflictNotice}</span>
                 )}
               </div>
             </div>
@@ -128,7 +120,7 @@ export function RequestDetailsDrawer({
           <button
             type="button"
             onClick={() => onDeclineClick(request)}
-            className="h-[42px] px-[19px] rounded-[8px] border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] text-[14px] font-semibold text-[#18171d]"
+            className="h-[42px] px-[19px] rounded-[8px] border border-[#db332e] bg-white hover:bg-[#fdecec] text-[14px] font-semibold text-[#db332e]"
           >
             Decline
           </button>
