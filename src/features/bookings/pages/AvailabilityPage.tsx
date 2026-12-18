@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Globe,
   Plus,
+  Shield,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -105,17 +106,6 @@ export function AvailabilityPage() {
               : item.blocks,
         };
       })
-    );
-    setIsDirty(true);
-  };
-
-  const handleRemoveBlock = (day: DayKey, blockId: string) => {
-    setSchedules((prev) =>
-      prev.map((item) =>
-        item.day === day
-          ? { ...item, blocks: item.blocks.filter((b) => b.id !== blockId) }
-          : item
-      )
     );
     setIsDirty(true);
   };
@@ -248,10 +238,10 @@ export function AvailabilityPage() {
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-col gap-[4px]">
             <h1 className="text-[26px] sm:text-[28px] font-semibold leading-[31px] text-[#18171d]">
-              Manage availability
+              Availability
             </h1>
             <p className="text-[14px] leading-[18px] text-[#5f5f69]">
-              Set when fans and brands can book video or voice calls with you.
+              Set when people can book you, and what your calls cost.
             </p>
           </div>
 
@@ -286,7 +276,7 @@ export function AvailabilityPage() {
                   : 'bg-[#18171d] hover:bg-[#2a2933] text-white'
               }`}
             >
-              {isSaving ? 'Saving…' : 'Save changes'}
+              {isSaving ? 'Saving…' : 'Save availability'}
             </button>
           </div>
         </header>
@@ -371,14 +361,6 @@ export function AvailabilityPage() {
                             <span>
                               {block.start} – {block.end}
                             </span>
-                            <button
-                              type="button"
-                              aria-label={`Remove ${block.start} to ${block.end}`}
-                              onClick={() => handleRemoveBlock(item.day, block.id)}
-                              className="text-[#6c6c77] hover:text-[#18171d]"
-                            >
-                              <X className="size-[12px]" />
-                            </button>
                           </div>
                         ))
                       )}
@@ -489,6 +471,15 @@ export function AvailabilityPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div className="rounded-[12px] bg-[#f5f5f8] px-[16px] py-[14px] flex items-start gap-[12px]">
+                <Shield className="size-[14px] shrink-0 mt-[2px] text-[#353241]" />
+                <p className="text-[13px] leading-[19px] text-[#353241]">
+                  Changes to your hours only apply to new bookings — calls already booked won’t
+                  change. Every request needs your approval, and unanswered requests expire after
+                  48h or 2h before the call.
+                </p>
               </div>
             </section>
 

@@ -15,7 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   GlobalCallNotification,
   type NotificationMode,
@@ -56,6 +56,7 @@ const MORE_ITEMS: NavItem[] = [
 
 export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuthSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -219,7 +220,11 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
               type="button"
               onClick={() => {
                 setAccountMenuOpen(false);
-                navigate('/onboarding/profile');
+                navigate('/onboarding/profile', {
+                  state: {
+                    returnTo: `${location.pathname}${location.search}${location.hash}`,
+                  },
+                });
               }}
               className="w-full px-3 py-2 rounded-[8px] text-left text-[13px] font-medium text-[#353241] hover:bg-[#fafaf8]"
             >

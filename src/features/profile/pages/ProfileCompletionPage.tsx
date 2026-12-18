@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthBackdropLayout } from '../../../components/layout/AuthBackdropLayout';
 import { Button } from '../../../components/ui/Button';
 import { FormError } from '../../../components/ui/FormError';
@@ -14,6 +14,8 @@ import { profileSchema, type ProfileFormValues } from '../schemas/profileSchemas
 
 export function ProfileCompletionPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as { returnTo?: string } | null)?.returnTo;
   const { user, setAuthenticatedUser } = useAuthSession();
 
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(user?.profile?.avatarUrl);
@@ -79,7 +81,7 @@ export function ProfileCompletionPage() {
         avatarUrl,
       });
       setAuthenticatedUser(updatedUser);
-      navigate('/onboarding/website');
+      navigate(returnTo ?? '/onboarding/website', { replace: true });
     } catch (err) {
       setUsernameError(
         err instanceof Error ? err.message : 'This username is already taken.'
