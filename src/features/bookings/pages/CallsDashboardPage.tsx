@@ -3,6 +3,8 @@ import {
   Check,
   ChevronRight,
   Clock,
+  ExternalLink,
+  Link2,
   MoreHorizontal,
   Phone,
   Radio,
@@ -49,6 +51,7 @@ export function CallsDashboardPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [activeLobbyCall, setActiveLobbyCall] = useState<UpcomingCall | null>(null);
+  const [bookingLinkCopied, setBookingLinkCopied] = useState(false);
 
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -56,6 +59,8 @@ export function CallsDashboardPage() {
 
   const pendingRequests = requests.filter((r) => r.status === 'pending');
   const nextCall = upcomingCalls[0];
+  const username = user.profile?.username || 'aanya';
+  const bookingLink = `https://creator.link/${username}`;
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -115,6 +120,16 @@ export function CallsDashboardPage() {
     setUpcomingCalls((prev) => prev.filter((item) => item.id !== call.id));
     setOpenMenuId(null);
     showToast(`Call with ${call.fanName} cancelled · Refund initiated`);
+  };
+
+  const handleCopyBookingLink = async () => {
+    try {
+      await navigator.clipboard.writeText(bookingLink);
+      setBookingLinkCopied(true);
+      window.setTimeout(() => setBookingLinkCopied(false), 2000);
+    } catch {
+      showToast('Unable to copy the booking link. Please copy it manually.');
+    }
   };
 
   const setNextCallStage = (stage: UpcomingCallStage) => {
@@ -591,6 +606,36 @@ export function CallsDashboardPage() {
                 <span>View</span>
                 <ChevronRight className="size-[12px]" />
               </button>
+            </div>
+
+            <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[20px] flex flex-col gap-[12px]">
+              <h2 className="text-[14px] font-semibold text-[#18171d]">Your booking link</h2>
+              <p className="text-[12.5px] leading-[18px] text-[#5f5f69]">
+                One link for your bio, stories, emails, and media kit. Fans and brands can book
+                from the same page and tell you who they are.
+              </p>
+              <div className="flex items-center justify-between gap-3 rounded-[8px] border border-[#e2e0e6] px-[12px] py-[9px]">
+                <span className="flex min-w-0 items-center gap-[8px] text-[13px] font-medium text-[#18171d]">
+                  <Link2 className="size-[14px] shrink-0 text-[#5f5f69]" />
+                  <span className="truncate">creator.link/{username}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyBookingLink}
+                  className="h-[32px] shrink-0 rounded-[7px] border border-[#e2e0e6] px-[11px] text-[12px] font-semibold text-[#18171d] hover:bg-[#fafaf8]"
+                >
+                  {bookingLinkCopied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <a
+                href={bookingLink}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-[6px] text-[12.5px] font-medium text-[#353241] hover:text-[#18171d]"
+              >
+                <ExternalLink className="size-[13px]" />
+                <span>Preview booking page</span>
+              </a>
             </div>
           </aside>
         </div>
