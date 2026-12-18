@@ -59,6 +59,7 @@ export function CallsDashboardPage() {
 
   const pendingRequests = requests.filter((r) => r.status === 'pending');
   const nextCall = upcomingCalls[0];
+  const showCallStatePreview = new URLSearchParams(window.location.search).get('preview') === 'calls';
   const username = user.profile?.username || 'aanya';
   const bookingLink = `https://creator.link/${username}`;
 
@@ -563,7 +564,8 @@ export function CallsDashboardPage() {
                 </p>
 
                 {/* Preview switcher for C1 / C48 / C50 call timing states */}
-                <div className="pt-2 border-t border-[#f0eeeb] flex items-center justify-between gap-1 text-[11px]">
+                {showCallStatePreview && (
+                  <div className="pt-2 border-t border-[#f0eeeb] flex items-center justify-between gap-1 text-[11px]">
                   <span className="text-[#6c6c77]">State:</span>
                   <div className="flex items-center gap-1">
                     {(
@@ -587,7 +589,8 @@ export function CallsDashboardPage() {
                       </button>
                     ))}
                   </div>
-                </div>
+                  </div>
+                )}
               </div>
             )}
 

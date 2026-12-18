@@ -124,7 +124,7 @@ export function DeclineRequestModal({
                 Send my booking link so {firstName} can pick another time
               </span>
               <span className="text-[12px] text-[#5f5f69]">
-                They’ll see your open times for the next 14 days.
+                They’ll see your open times for the next 30 days.
               </span>
             </span>
           </label>
@@ -134,6 +134,7 @@ export function DeclineRequestModal({
             <Info className="size-[15px] text-[#5f5f69] shrink-0" />
             <span className="text-[13px] text-[#353241]">
               {firstName} gets her ₹{request.priceInr.toLocaleString('en-IN')} back automatically.
+              {' '}The slot opens up for others.
             </span>
           </div>
 

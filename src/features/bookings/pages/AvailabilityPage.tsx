@@ -724,14 +724,15 @@ export function AvailabilityPage() {
           >
             {copiedLink ? 'Copied' : 'Copy'}
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/onboarding/website')}
+          <a
+            href={`https://creator.link/${username}`}
+            target="_blank"
+            rel="noreferrer"
             className="h-[33px] px-[12px] rounded-[8px] bg-[#18171d] hover:bg-[#2a2933] text-[13px] font-semibold text-white inline-flex items-center gap-[5px]"
           >
             <ArrowUpRight className="size-[14px]" />
             <span>Open</span>
-          </button>
+          </a>
         </div>
 
         {/* C40b Toast */}

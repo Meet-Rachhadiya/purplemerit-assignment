@@ -1,5 +1,5 @@
 import { Mic, MicOff, PhoneOff, Video, VideoOff, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UpcomingCall } from '../../../types/bookings';
 
 interface CallLobbyModalProps {
@@ -10,6 +10,11 @@ interface CallLobbyModalProps {
 export function CallLobbyModal({ call, onClose }: CallLobbyModalProps) {
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(call?.medium === 'video');
+
+  useEffect(() => {
+    setMicOn(true);
+    setCamOn(call?.medium === 'video');
+  }, [call?.id, call?.medium]);
 
   if (!call) return null;
 

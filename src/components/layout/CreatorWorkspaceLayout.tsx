@@ -14,7 +14,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   GlobalCallNotification,
@@ -33,6 +33,8 @@ interface NavItem {
   badge?: string;
   disabled?: boolean;
 }
+
+const CALL_ALERT_SNOOZE_KEY = 'purplemerit-call-alert-snoozed-until';
 
 const OVERVIEW_ITEMS: NavItem[] = [
   { label: 'Home', to: '/dashboard', icon: Home },
@@ -58,6 +60,23 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [notificationMode, setNotificationMode] = useState<NotificationMode>('none');
+  const showCallStatePreview = new URLSearchParams(window.location.search).get('preview') === 'calls';
+  const [snoozedUntil, setSnoozedUntil] = useState<number | null>(() => {
+    const storedUntil = Number(window.sessionStorage.getItem(CALL_ALERT_SNOOZE_KEY));
+    return storedUntil > Date.now() ? storedUntil : null;
+  });
+
+  useEffect(() => {
+    if (snoozedUntil === null) return;
+
+    const timeoutId = window.setTimeout(() => {
+      window.sessionStorage.removeItem(CALL_ALERT_SNOOZE_KEY);
+      setNotificationMode('upcoming_10m');
+      setSnoozedUntil(null);
+    }, Math.max(0, snoozedUntil - Date.now()));
+
+    return () => window.clearTimeout(timeoutId);
+  }, [snoozedUntil]);
 
   const displayName = user?.profile
     ? `${user.profile.firstName} ${user.profile.lastName}`.trim()
@@ -288,13 +307,16 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
         {children}
 
         {/* Subtle global notification preview switcher for C51 / C51b */}
-        <div className="fixed bottom-4 left-4 lg:left-[282px] z-30 hidden sm:flex items-center gap-1.5 bg-white/95 backdrop-blur border border-[#e2e0e6] rounded-full px-3 py-1.5 shadow-sm text-[11px] text-[#5f5f69]">
+        {showCallStatePreview && (
+          <div className="fixed bottom-4 left-4 lg:left-[282px] z-30 hidden sm:flex items-center gap-1.5 bg-white/95 backdrop-blur border border-[#e2e0e6] rounded-full px-3 py-1.5 shadow-sm text-[11px] text-[#5f5f69]">
           <span>Call alert:</span>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              window.sessionStorage.removeItem(CALL_ALERT_SNOOZE_KEY);
+              setSnoozedUntil(null);
               setNotificationMode((m) => (m === 'upcoming_10m' ? 'none' : 'upcoming_10m'))
-            }
+            }}
             className={`px-2 py-0.5 rounded-full font-medium ${
               notificationMode === 'upcoming_10m'
                 ? 'bg-[#18171d] text-white'
@@ -305,9 +327,11 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
           </button>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              window.sessionStorage.removeItem(CALL_ALERT_SNOOZE_KEY);
+              setSnoozedUntil(null);
               setNotificationMode((m) => (m === 'live_now' ? 'none' : 'live_now'))
-            }
+            }}
             className={`px-2 py-0.5 rounded-full font-medium ${
               notificationMode === 'live_now'
                 ? 'bg-[#18171d] text-white'
@@ -316,12 +340,22 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
           >
             Live now
           </button>
-        </div>
+          </div>
+        )}
 
         <GlobalCallNotification
           mode={notificationMode}
-          onDismiss={() => setNotificationMode('none')}
-          onSnooze={() => setNotificationMode('none')}
+          onDismiss={() => {
+            window.sessionStorage.removeItem(CALL_ALERT_SNOOZE_KEY);
+            setSnoozedUntil(null);
+            setNotificationMode('none');
+          }}
+          onSnooze={() => {
+            setNotificationMode('none');
+            const resumeAt = Date.now() + 5 * 60 * 1000;
+            window.sessionStorage.setItem(CALL_ALERT_SNOOZE_KEY, String(resumeAt));
+            setSnoozedUntil(resumeAt);
+          }}
         />
       </main>
     </div>
