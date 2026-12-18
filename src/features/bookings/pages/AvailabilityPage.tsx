@@ -187,7 +187,7 @@ export function AvailabilityPage() {
     await new Promise((r) => setTimeout(r, 450));
     setIsSaving(false);
     setIsDirty(false);
-    showToast('Changes saved · Your booking page is updated');
+    showToast('Availability saved · Your booked calls stay as they are');
     afterSave?.();
   };
 
@@ -706,8 +706,8 @@ export function AvailabilityPage() {
 
         {/* C40b Toast */}
         {toastMessage && (
-          <div className="fixed bottom-[24px] left-1/2 -translate-x-1/2 z-50 bg-[#18171d] text-white px-4 py-2.5 rounded-[10px] shadow-lg flex items-center gap-2 text-[13px] font-medium">
-            <Check className="size-4 text-[#c6ede5]" />
+          <div className="fixed bottom-[24px] left-1/2 -translate-x-1/2 z-50 bg-[#2f8f55] text-white px-4 py-2.5 rounded-[10px] shadow-lg flex items-center gap-2 text-[13px] font-medium">
+            <Check className="size-4 text-white" />
             <span>{toastMessage}</span>
           </div>
         )}
