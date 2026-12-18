@@ -1,13 +1,15 @@
 import {
   ArrowLeft,
   ArrowUpRight,
+  CalendarDays,
   Check,
+  CircleDollarSign,
   Globe,
   Plus,
   Shield,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { CreatorWorkspaceLayout } from '../../../components/layout/CreatorWorkspaceLayout';
 import { useAuthSession } from '../../../hooks/useAuthSession';
@@ -30,6 +32,13 @@ import {
 } from '../data/mockBookingsData';
 
 type AvailabilityTab = 'availability' | 'pricing';
+interface AvailabilitySettings {
+  timezone: string;
+  schedules: DaySchedule[];
+  timeOff: TimeOffOverride[];
+  rules: BookingRules;
+  pricing: PricingConfig;
+}
 
 const TIME_OPTIONS = Array.from({ length: 36 }, (_, index) => {
   const totalMinutes = 6 * 60 + index * 30;
@@ -62,6 +71,13 @@ export function AvailabilityPage() {
   const [timeOff, setTimeOff] = useState<TimeOffOverride[]>(INITIAL_TIME_OFF);
   const [rules, setRules] = useState<BookingRules>(RECOMMENDED_BOOKING_RULES);
   const [pricing, setPricing] = useState<PricingConfig>(INITIAL_PRICING);
+  const savedSettings = useRef<AvailabilitySettings>({
+    timezone: 'Asia/Kolkata (IST)',
+    schedules: INITIAL_WEEKLY_SCHEDULE,
+    timeOff: INITIAL_TIME_OFF,
+    rules: RECOMMENDED_BOOKING_RULES,
+    pricing: INITIAL_PRICING,
+  });
 
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -185,6 +201,7 @@ export function AvailabilityPage() {
   const handleSave = async (afterSave?: () => void) => {
     setIsSaving(true);
     await new Promise((r) => setTimeout(r, 450));
+    savedSettings.current = { timezone, schedules, timeOff, rules, pricing };
     setIsSaving(false);
     setIsDirty(false);
     showToast('Availability saved · Your booked calls stay as they are');
@@ -201,7 +218,7 @@ export function AvailabilityPage() {
 
   const handleTabClick = (nextTab: AvailabilityTab) => {
     if (nextTab === activeTab) return;
-    if (isDirty && activeTab === 'availability') {
+    if (isDirty) {
       setPendingTab(nextTab);
       setUnsavedPrompt('tab');
     } else {
@@ -279,27 +296,29 @@ export function AvailabilityPage() {
         </header>
 
         {/* Tabs (Availability | Pricing) */}
-        <div className="flex items-center gap-[24px] border-b border-[#f0eeeb]">
+        <div className="inline-flex w-fit items-center gap-[4px] rounded-[10px] border border-[#e2e0e6] bg-[#fafaf8] p-[4px]">
           <button
             type="button"
             onClick={() => handleTabClick('availability')}
-            className={`pb-[12px] text-[14px] font-semibold border-b-2 transition-colors ${
+            className={`inline-flex h-[40px] items-center gap-[8px] rounded-[8px] px-[18px] text-[14px] font-semibold transition-colors ${
               activeTab === 'availability'
-                ? 'border-[#18171d] text-[#18171d]'
-                : 'border-transparent text-[#5f5f69] hover:text-[#18171d]'
+                ? 'bg-[#18171d] text-white'
+                : 'text-[#5f5f69] hover:bg-[#f1f0ec] hover:text-[#18171d]'
             }`}
           >
+            <CalendarDays className="size-[14px]" />
             Availability
           </button>
           <button
             type="button"
             onClick={() => handleTabClick('pricing')}
-            className={`pb-[12px] text-[14px] font-semibold border-b-2 transition-colors ${
+            className={`inline-flex h-[40px] items-center gap-[8px] rounded-[8px] px-[18px] text-[14px] font-semibold transition-colors ${
               activeTab === 'pricing'
-                ? 'border-[#18171d] text-[#18171d]'
-                : 'border-transparent text-[#5f5f69] hover:text-[#18171d]'
+                ? 'bg-[#18171d] text-white'
+                : 'text-[#5f5f69] hover:bg-[#f1f0ec] hover:text-[#18171d]'
             }`}
           >
+            <CircleDollarSign className="size-[14px]" />
             Pricing
           </button>
         </div>
@@ -311,7 +330,8 @@ export function AvailabilityPage() {
               <div className="flex flex-col gap-[4px]">
                 <h2 className="text-[16px] font-semibold text-[#18171d]">Weekly hours</h2>
                 <p className="text-[13.5px] text-[#5f5f69]">
-                  Tag each block with who can book it. Fans and brands only see open slots.
+                  Set when you’re free. Fans and brands book from these hours — you approve every
+                  request. Brand calls follow your AI agent’s hours while it’s on.
                 </p>
               </div>
 
@@ -729,7 +749,14 @@ export function AvailabilityPage() {
       <UnsavedChangesModal
         mode={unsavedPrompt}
         onDiscard={() => {
+          setTimezone(savedSettings.current.timezone);
+          setSchedules(savedSettings.current.schedules);
+          setTimeOff(savedSettings.current.timeOff);
+          setRules(savedSettings.current.rules);
+          setPricing(savedSettings.current.pricing);
           setIsDirty(false);
+          setAddingDay(null);
+          setCopySourceDay(null);
           if (unsavedPrompt === 'leave') {
             setUnsavedPrompt(null);
             navigate('/bookings/calls');
