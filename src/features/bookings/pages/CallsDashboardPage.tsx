@@ -1,4 +1,5 @@
 import {
+  Bell,
   Calendar,
   Check,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   Sparkles,
   TrendingUp,
   Video,
+  Wallet,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
@@ -53,6 +55,8 @@ export function CallsDashboardPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [activeLobbyCall, setActiveLobbyCall] = useState<UpcomingCall | null>(null);
+  const [hasDeclinedRequest, setHasDeclinedRequest] = useState(false);
+  const [undoDecline, setUndoDecline] = useState<CallRequest | null>(null);
 
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -68,6 +72,7 @@ export function CallsDashboardPage() {
   const showCallStatePreview = new URLSearchParams(window.location.search).get('preview') === 'calls';
 
   const showToast = (msg: string) => {
+    if (!msg.startsWith('Request declined')) setUndoDecline(null);
     setToastMessage(msg);
     window.setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
@@ -98,12 +103,7 @@ export function CallsDashboardPage() {
     showToast(`Booking accepted · ${req.fanName} added to Upcoming`);
   };
 
-  const handleConfirmDecline = (
-    req: CallRequest,
-    reason: string,
-    note: string,
-    sendBookingLink: boolean
-  ) => {
+  const handleConfirmDecline = (req: CallRequest) => {
     setRequests((prev) =>
       prev.map((item) => (item.id === req.id ? { ...item, status: 'refunded' } : item))
     );
@@ -121,16 +121,26 @@ export function CallsDashboardPage() {
     ]);
     setDeclineTarget(null);
     setDetailRequest(null);
-    const declineDetails = [
-      reason,
-      note.trim() ? 'message included' : null,
-      sendBookingLink ? 'booking link sent' : null,
-    ].filter(Boolean);
-    showToast(
-      `Request declined · ${req.fanName.split(' ')[0]} refunded ${formatInr(req.priceInr)}${
-        declineDetails.length > 0 ? ` · ${declineDetails.join(' · ')}` : ''
-      }`
+    setHasDeclinedRequest(true);
+    setUndoDecline(req);
+    const declinedToast = `Request declined · ${req.fanName.split(' ')[0]} is refunded ${formatInr(req.priceInr)}`;
+    showToast(declinedToast);
+    window.setTimeout(() => {
+      setUndoDecline((current) => (current?.id === req.id ? null : current));
+    }, 4000);
+  };
+
+  const handleUndoDecline = () => {
+    if (!undoDecline) return;
+    setRequests((prev) =>
+      prev.map((item) =>
+        item.id === undoDecline.id ? { ...undoDecline, status: 'pending' } : item
+      )
     );
+    setPastCalls((prev) => prev.filter((call) => call.id !== `past_${undoDecline.id}`));
+    setHasDeclinedRequest(false);
+    setUndoDecline(null);
+    setToastMessage(null);
   };
 
   const handleCancelUpcoming = (call: UpcomingCall) => {
@@ -328,7 +338,7 @@ export function CallsDashboardPage() {
                         >
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-[10px] min-w-0">
-                              {showRequestOverlay ? (
+                              {showRequestOverlay || hasDeclinedRequest ? (
                                 <span className="size-[28px] shrink-0 mt-0.5 rounded-full bg-[#f1f0ec] text-[11px] font-semibold text-[#353241] flex items-center justify-center">
                                   {req.fanName.charAt(0)}
                                 </span>
@@ -447,17 +457,23 @@ export function CallsDashboardPage() {
                           className="px-[20px] py-[16px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 relative"
                         >
                           <div className="flex items-center gap-[16px] min-w-0">
-                            <div className="size-[54px] rounded-[10px] bg-[#fafaf8] border border-[#f0eeeb] flex flex-col items-center justify-center shrink-0">
-                              <span className="text-[10px] font-semibold text-[#5f5f69] uppercase">
+                            <div className={`size-[40px] rounded-[9px] flex flex-col items-center justify-center shrink-0 ${
+                              call.dayLabel === 'TODAY'
+                                ? 'bg-[#18171d] text-white'
+                                : 'bg-[#f1f2f5] text-[#18171d]'
+                            }`}>
+                              <span className={`text-[8px] font-semibold uppercase ${
+                                call.dayLabel === 'TODAY' ? 'text-white/80' : 'text-[#7d7d87]'
+                              }`}>
                                 {call.dayLabel}
                               </span>
-                              <span className="text-[17px] font-semibold text-[#18171d] leading-tight">
+                              <span className="text-[13px] font-semibold leading-tight">
                                 {call.dayNumber}
                               </span>
                             </div>
 
                             <div className="flex items-center gap-[10px] min-w-0">
-                              {showRequestOverlay ? (
+                              {showRequestOverlay || hasDeclinedRequest ? (
                                 <span className="size-[26px] shrink-0 rounded-full bg-[#f1f0ec] text-[11px] font-semibold text-[#353241] flex items-center justify-center">
                                   {call.fanName.charAt(0)}
                                 </span>
@@ -562,6 +578,35 @@ export function CallsDashboardPage() {
 
           {/* Right Column (3:4070) */}
           <aside className="flex flex-col gap-[16px]">
+            {hasDeclinedRequest && (
+              <div className="grid grid-cols-2 gap-[8px]">
+                <div className="min-h-[88px] rounded-[10px] border border-[#e2e0e6] bg-white p-[10px] flex flex-col justify-between">
+                  <div className="flex items-start gap-[6px]">
+                    <Bell className="size-[11px] shrink-0 text-[#5f5f69]" />
+                    <span className="text-[8px] leading-[10px] text-[#5f5f69]">Needs your response</span>
+                  </div>
+                  <strong className="text-[18px] leading-[20px] font-semibold text-[#18171d]">03</strong>
+                  <span className="text-[8px] text-[#8a8a96]">2 from fans · 2 from brands</span>
+                </div>
+                <div className="min-h-[88px] rounded-[10px] border border-[#e2e0e6] bg-white p-[10px] flex flex-col justify-between">
+                  <div className="flex items-start gap-[6px]">
+                    <Calendar className="size-[11px] shrink-0 text-[#5f5f69]" />
+                    <span className="text-[8px] leading-[10px] text-[#5f5f69]">Upcoming this week</span>
+                  </div>
+                  <strong className="text-[18px] leading-[20px] font-semibold text-[#18171d]">05</strong>
+                  <span className="text-[8px] text-[#8a8a96]">Next: Today, 4:00 PM</span>
+                </div>
+                <div className="col-span-2 min-h-[76px] rounded-[10px] border border-[#e2e0e6] bg-white p-[10px] flex flex-col justify-between">
+                  <div className="flex items-center gap-[6px]">
+                    <Wallet className="size-[11px] text-[#5f5f69]" />
+                    <span className="text-[8px] text-[#5f5f69]">Earned from calls · Oct</span>
+                  </div>
+                  <strong className="text-[18px] leading-[20px] font-semibold text-[#18171d]">₹24,300</strong>
+                  <span className="text-[8px] text-[#8a8a96]">+18% vs September</span>
+                </div>
+              </div>
+            )}
+
             {nextCall && (
               <div className="bg-[#18171d] text-white border border-[#18171d] rounded-[12px] p-[16px] flex flex-col gap-[12px]">
                 <div className="flex items-center justify-between">
@@ -696,9 +741,22 @@ export function CallsDashboardPage() {
 
         {/* C32 Toast */}
         {toastMessage && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#18171d] text-white px-4 py-2.5 rounded-[10px] shadow-lg flex items-center gap-2 text-[13px] font-medium">
-            <Check className="size-4 text-[#c6ede5]" />
+          <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 text-white shadow-lg flex items-center gap-[7px] font-medium ${
+            undoDecline
+              ? 'bg-[#15934f] px-[14px] py-[8px] rounded-[8px] text-[10px]'
+              : 'bg-[#18171d] px-4 py-2.5 rounded-[10px] text-[13px]'
+          }`}>
+            <Check className={`shrink-0 ${undoDecline ? 'size-[12px] text-white' : 'size-4 text-[#c6ede5]'}`} />
             <span>{toastMessage}</span>
+            {undoDecline && (
+              <button
+                type="button"
+                onClick={handleUndoDecline}
+                className="ml-[2px] font-semibold underline underline-offset-2 hover:text-white/80"
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
       </div>
