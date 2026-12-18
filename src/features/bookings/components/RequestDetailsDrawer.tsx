@@ -1,5 +1,6 @@
 import { Calendar, Clock, CreditCard, Phone, Video, X } from 'lucide-react';
 import type { CallRequest } from '../../../types/bookings';
+import { FanAvatar } from './FanAvatar';
 
 interface RequestDetailsDrawerProps {
   request: CallRequest | null;
@@ -30,9 +31,11 @@ export function RequestDetailsDrawer({
           {/* Header */}
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-[14px]">
-              <span className="size-[48px] rounded-full bg-[#e5deeb] text-[#613584] text-[16px] font-semibold flex items-center justify-center shrink-0">
-                {request.avatarInitials}
-              </span>
+              <FanAvatar
+                name={request.fanName}
+                initials={request.avatarInitials}
+                className="size-[48px] rounded-full bg-[#e5deeb] text-[#613584] text-[16px] font-semibold flex items-center justify-center shrink-0"
+              />
               <div className="flex flex-col gap-[6px]">
                 <h2 className="text-[20px] font-semibold text-[#18171d] leading-tight">
                   {request.fanName}

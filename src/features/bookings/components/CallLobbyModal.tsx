@@ -1,6 +1,7 @@
 import { Mic, MicOff, PhoneOff, Video, VideoOff, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { UpcomingCall } from '../../../types/bookings';
+import { FanAvatar } from './FanAvatar';
 
 interface CallLobbyModalProps {
   call: UpcomingCall | null;
@@ -48,9 +49,11 @@ export function CallLobbyModal({ call, onClose }: CallLobbyModalProps) {
           </div>
 
           <div className="h-[220px] rounded-[14px] bg-[#24232c] border border-white/10 flex flex-col items-center justify-center gap-3">
-            <span className="size-16 rounded-full bg-[#592eff] text-white text-[20px] font-semibold flex items-center justify-center">
-              {call.avatarInitials}
-            </span>
+            <FanAvatar
+              name={call.fanName}
+              initials={call.avatarInitials}
+              className="size-16 rounded-full bg-[#592eff] text-white text-[20px] font-semibold flex items-center justify-center"
+            />
             <p className="text-[13.5px] text-white/75">
               {camOn ? 'Camera preview active (demo)' : 'Camera is off'}
             </p>

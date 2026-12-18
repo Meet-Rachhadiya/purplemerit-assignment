@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CallLobbyModal } from './CallLobbyModal';
 import { INITIAL_UPCOMING_CALLS } from '../data/mockBookingsData';
 import type { UpcomingCall } from '../../../types/bookings';
+import { FanAvatar } from './FanAvatar';
 
 export type NotificationMode = 'none' | 'upcoming_10m' | 'live_now';
 
@@ -34,9 +35,11 @@ export function GlobalCallNotification({
         >
           <div className="flex items-start justify-between gap-[12px]">
             <div className="flex items-start gap-[12px] min-w-0">
-              <span className="size-[40px] rounded-full bg-[#f1f0ec] text-[#18171d] text-[15px] font-semibold flex items-center justify-center shrink-0">
-                K
-              </span>
+              <FanAvatar
+                name={kabirCall.fanName}
+                initials={kabirCall.avatarInitials}
+                className="size-[40px] rounded-full bg-[#f1f0ec] text-[#18171d] text-[15px] font-semibold flex items-center justify-center shrink-0"
+              />
 
               <div className="flex flex-col gap-[3px] min-w-0">
                 <div className="flex items-center gap-[6px]">

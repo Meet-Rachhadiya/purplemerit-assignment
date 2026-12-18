@@ -24,6 +24,7 @@ import type {
 } from '../../../types/bookings';
 import { CallLobbyModal } from '../components/CallLobbyModal';
 import { DeclineRequestModal } from '../components/DeclineRequestModal';
+import { FanAvatar } from '../components/FanAvatar';
 import { RequestDetailsDrawer } from '../components/RequestDetailsDrawer';
 import {
   CALL_KPI_STATS,
@@ -157,7 +158,7 @@ export function CallsDashboardPage() {
                 stage === 'scheduled'
                   ? 'Starts in 2h 15m'
                   : stage === 'join_window'
-                    ? 'Starts in 8 min'
+                    ? 'Starts in 10 min'
                     : 'Live · started 2 min ago',
             }
           : item
@@ -305,9 +306,11 @@ export function CallsDashboardPage() {
                         >
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-[10px] min-w-0">
-                              <span className="size-[28px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                                {req.avatarInitials}
-                              </span>
+                              <FanAvatar
+                                name={req.fanName}
+                                initials={req.avatarInitials}
+                                className="size-[28px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5"
+                              />
                               <div className="flex flex-col gap-[4px] min-w-0">
                                 <div className="flex flex-wrap items-center gap-[8px]">
                                   <span className="text-[15px] font-semibold text-[#18171d]">
@@ -421,9 +424,11 @@ export function CallsDashboardPage() {
                             </div>
 
                             <div className="flex items-center gap-[10px] min-w-0">
-                              <span className="size-[26px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0">
-                                {call.avatarInitials}
-                              </span>
+                              <FanAvatar
+                                name={call.fanName}
+                                initials={call.avatarInitials}
+                                className="size-[26px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0"
+                              />
                               <div className="flex flex-col gap-[2px] min-w-0">
                                 <span className="text-[14px] font-semibold text-[#18171d] truncate">
                                   {call.fanName}
@@ -534,15 +539,17 @@ export function CallsDashboardPage() {
                     {nextCall.stage === 'scheduled'
                       ? 'in 2h 15m'
                       : nextCall.stage === 'join_window'
-                        ? 'in 8 min'
+                        ? 'in 10 min'
                         : 'started 2m ago'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-[12px]">
-                  <span className="size-[40px] rounded-full bg-[#f1f0ec] text-[#18171d] text-[15px] font-semibold flex items-center justify-center shrink-0">
-                    {nextCall.avatarInitials}
-                  </span>
+                  <FanAvatar
+                    name={nextCall.fanName}
+                    initials={nextCall.avatarInitials}
+                    className="size-[40px] rounded-full bg-[#f1f0ec] text-[#18171d] text-[15px] font-semibold flex items-center justify-center shrink-0"
+                  />
                   <div className="min-w-0">
                     <p className="text-[15px] font-semibold text-[#18171d] truncate">
                       {nextCall.fanName}
@@ -583,7 +590,7 @@ export function CallsDashboardPage() {
                     {(
                       [
                         { id: 'scheduled', label: '2h 15m' },
-                        { id: 'join_window', label: '8m' },
+                        { id: 'join_window', label: '10m' },
                         { id: 'live', label: 'Live' },
                       ] as const
                     ).map((s) => (
