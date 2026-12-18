@@ -94,7 +94,12 @@ export function CallsDashboardPage() {
     showToast(`Booking accepted · ${req.fanName} added to Upcoming`);
   };
 
-  const handleConfirmDecline = (req: CallRequest) => {
+  const handleConfirmDecline = (
+    req: CallRequest,
+    reason: string,
+    note: string,
+    sendBookingLink: boolean
+  ) => {
     setRequests((prev) =>
       prev.map((item) => (item.id === req.id ? { ...item, status: 'refunded' } : item))
     );
@@ -112,8 +117,15 @@ export function CallsDashboardPage() {
     ]);
     setDeclineTarget(null);
     setDetailRequest(null);
+    const declineDetails = [
+      reason,
+      note.trim() ? 'message included' : null,
+      sendBookingLink ? 'booking link sent' : null,
+    ].filter(Boolean);
     showToast(
-      `Request declined · ${req.fanName.split(' ')[0]} is refunded ${formatInr(req.priceInr)}`
+      `Request declined · ${req.fanName.split(' ')[0]} refunded ${formatInr(req.priceInr)}${
+        declineDetails.length > 0 ? ` · ${declineDetails.join(' · ')}` : ''
+      }`
     );
   };
 

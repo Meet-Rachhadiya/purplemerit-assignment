@@ -118,7 +118,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
                 <span className="text-[14px] font-medium leading-[24px]">{item.label}</span>
               </span>
               {item.badge && (
-                <span className="size-[18px] rounded-full border border-[#db332e] text-[#db332e] text-[11px] font-semibold flex items-center justify-center">
+                <span className="size-[18px] rounded-full border bg-[#E5484D] text-[#F5F6F9] text-[11px] font-semibold flex items-center justify-center">
                   {item.badge}
                 </span>
               )}
