@@ -21,6 +21,7 @@ import type {
 } from '../../../types/bookings';
 import { AddTimeOffModal } from '../components/AddTimeOffModal';
 import { CopyHoursPopover } from '../components/CopyHoursPopover';
+import { TimeSelect } from '../components/TimeSelect';
 import { UnsavedChangesModal } from '../components/UnsavedChangesModal';
 import {
   INITIAL_PRICING,
@@ -157,7 +158,7 @@ export function AvailabilityPage() {
     const minutes = toMinutes(time);
     const blocks = schedules.find((item) => item.day === day)?.blocks ?? [];
     return blocks.some(
-      (block) => minutes >= toMinutes(block.start) && minutes < toMinutes(block.end)
+      (block) => minutes >= toMinutes(block.start) && minutes <= toMinutes(block.end)
     );
   };
 
@@ -366,62 +367,54 @@ export function AvailabilityPage() {
                       )}
 
                       {addingDay === item.day ? (
-                        <div className="flex flex-wrap items-center gap-[6px] bg-[#fafaf8] border border-[#18171d] rounded-[8px] px-2 py-1">
-                          <select
-                            aria-label="Start time"
+                        <div className="flex flex-wrap items-center gap-[6px] rounded-[8px] border border-[#e2e0e6] bg-[#f1f0ec] px-[6px] py-[4px]">
+                          <TimeSelect
+                            label="Start time"
                             value={newStart}
-                            onChange={(e) => {
-                              const nextStart = e.target.value;
+                            onChange={(nextStart) => {
                               const validEnds = getValidEndOptions(item.day, nextStart);
                               setNewStart(nextStart);
                               if (!validEnds.includes(newEnd)) setNewEnd(validEnds[0] ?? '');
                             }}
-                            className="text-[12.5px] bg-transparent outline-none font-medium text-[#18171d]"
-                          >
-                            {TIME_OPTIONS.map((t) => (
-                              <option
-                                key={t}
-                                value={t}
-                                disabled={
-                                  isTimeInUse(item.day, t) ||
-                                  getValidEndOptions(item.day, t).length === 0
-                                }
-                              >
-                                {t}{isTimeInUse(item.day, t) ? ' · In use' : ''}
-                              </option>
-                            ))}
-                          </select>
+                            options={TIME_OPTIONS.map((time) => ({
+                              value: time,
+                              disabled:
+                                isTimeInUse(item.day, time) ||
+                                getValidEndOptions(item.day, time).length === 0,
+                              hint: isTimeInUse(item.day, time) ? 'In use' : undefined,
+                            }))}
+                            footerHint="Times already in your hours are greyed out."
+                          />
                           <span className="text-[12px] text-[#6c6c77]">–</span>
-                          <select
-                            aria-label="End time"
+                          <TimeSelect
+                            label="End time"
                             value={newEnd}
-                            onChange={(e) => setNewEnd(e.target.value)}
-                            className="text-[12.5px] bg-transparent outline-none font-medium text-[#18171d]"
-                          >
-                            {TIME_OPTIONS.map((t) => (
-                              <option
-                                key={t}
-                                value={t}
-                                disabled={!getValidEndOptions(item.day, newStart).includes(t)}
-                              >
-                                {t}{isTimeInUse(item.day, t) ? ' · In use' : ''}
-                              </option>
-                            ))}
-                          </select>
+                            onChange={setNewEnd}
+                            options={TIME_OPTIONS.map((time) => ({
+                              value: time,
+                              disabled: !getValidEndOptions(item.day, newStart).includes(time),
+                              hint: isTimeInUse(item.day, time) ? 'In use' : undefined,
+                            }))}
+                            footerHint="Times already in your hours are greyed out."
+                          />
                           <button
                             type="button"
+                            aria-label="Save hours"
+                            title="Save hours"
                             disabled={!getValidEndOptions(item.day, newStart).includes(newEnd)}
                             onClick={() => handleAddInlineBlock(item.day)}
-                            className="px-2 py-0.5 rounded bg-[#18171d] text-white text-[11.5px] font-semibold disabled:bg-[#e5e5e8] disabled:text-[#a6a6ad]"
+                            className="inline-flex size-[28px] items-center justify-center rounded-[6px] bg-[#18171d] text-white disabled:bg-[#e5e5e8] disabled:text-[#a6a6ad]"
                           >
-                            Add
+                            <Check className="size-[14px]" />
                           </button>
                           <button
                             type="button"
+                            aria-label="Cancel adding hours"
+                            title="Cancel"
                             onClick={() => setAddingDay(null)}
-                            className="text-[11.5px] text-[#5f5f69] px-1"
+                            className="inline-flex size-[28px] items-center justify-center rounded-[6px] bg-[#e5e5e8] text-[#5f5f69] hover:bg-[#d9d8dc]"
                           >
-                            Cancel
+                            <X className="size-[14px]" />
                           </button>
                         </div>
                       ) : (
@@ -433,11 +426,6 @@ export function AvailabilityPage() {
                         >
                           <Plus className="size-[14px]" />
                         </button>
-                      )}
-                      {addingDay === item.day && (
-                        <span className="basis-full text-[10.5px] text-[#929292]">
-                          Times already in your hours are unavailable.
-                        </span>
                       )}
                     </div>
 

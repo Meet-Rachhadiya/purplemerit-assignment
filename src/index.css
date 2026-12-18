@@ -55,6 +55,15 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.time-select-options {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.time-select-options::-webkit-scrollbar {
+  display: none;
+}
+
 @media (max-height: 800px) and (min-width: 1024px) {
   .workspace-sidebar {
     padding-top: 14px;
