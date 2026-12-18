@@ -3,6 +3,8 @@ import {
   Check,
   ChevronRight,
   Clock,
+  ExternalLink,
+  Link2,
   MoreHorizontal,
   Phone,
   Radio,
@@ -43,6 +45,7 @@ export function CallsDashboardPage() {
   const [upcomingCalls, setUpcomingCalls] = useState<UpcomingCall[]>(INITIAL_UPCOMING_CALLS);
   const [pastCalls, setPastCalls] = useState<PastCall[]>(INITIAL_PAST_CALLS);
   const [showPastCalls, setShowPastCalls] = useState(false);
+  const [activeAudience, setActiveAudience] = useState<'brands' | 'fans'>('fans');
 
   // C23 Side Panel, C36 Decline Modal, C32 Toast, C49 More Menu, C48/C50 Lobby
   const [detailRequest, setDetailRequest] = useState<CallRequest | null>(null);
@@ -55,8 +58,13 @@ export function CallsDashboardPage() {
     return <Navigate to="/auth" replace />;
   }
 
-  const pendingRequests = requests.filter((r) => r.status === 'pending');
+  const pendingRequests = requests.filter(
+    (r) => r.status === 'pending' && activeAudience === 'fans'
+  );
   const nextCall = upcomingCalls[0];
+  const showRequestOverlay = Boolean(detailRequest || declineTarget);
+  const username = user.profile?.username || 'aanya';
+  const bookingLink = `https://creator.link/${username}`;
   const showCallStatePreview = new URLSearchParams(window.location.search).get('preview') === 'calls';
 
   const showToast = (msg: string) => {
@@ -175,8 +183,33 @@ export function CallsDashboardPage() {
           </button>
         </header>
 
+        {showRequestOverlay && (
+          <div
+            role="tablist"
+            aria-label="Call requests"
+            className="inline-flex w-fit items-center gap-[4px] rounded-[10px] border border-[#e2e0e6] bg-white p-[4px]"
+          >
+            {(['brands', 'fans'] as const).map((audience) => (
+              <button
+                key={audience}
+                type="button"
+                role="tab"
+                aria-selected={activeAudience === audience}
+                onClick={() => setActiveAudience(audience)}
+                className={`h-[32px] rounded-[7px] px-[16px] text-[12px] font-semibold transition-colors ${
+                  activeAudience === audience
+                    ? 'bg-[#18171d] text-white'
+                    : 'text-[#5f5f69] hover:bg-[#f1f0ec] hover:text-[#18171d]'
+                }`}
+              >
+                {audience === 'brands' ? 'Brands' : 'Fans'}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* KPI Cards Row (3:9656) */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[20px] pb-[22px] border-b border-[#f0eeeb]">
+        {!showRequestOverlay && <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[20px] pb-[22px] border-b border-[#f0eeeb]">
           {CALL_KPI_STATS.map((stat) => (
             <div
               key={stat.id}
@@ -198,7 +231,7 @@ export function CallsDashboardPage() {
               </div>
             </div>
           ))}
-        </section>
+        </section>}
 
         {/* Body 2-Column Grid (3:3936) */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,736px)_340px] gap-[24px] items-start">
@@ -274,7 +307,7 @@ export function CallsDashboardPage() {
                       </span>
                     </div>
                     <span className="text-[12px] text-[#6c6c77]">
-                      Requests expire if not answered in 48h
+                      Unanswered requests expire after 48h, or 2h before the call
                     </span>
                   </div>
 
@@ -287,15 +320,25 @@ export function CallsDashboardPage() {
                       {pendingRequests.map((req) => (
                         <article
                           key={req.id}
-                          className="bg-white border border-[#e2e0e6] rounded-[12px] p-[21px] flex flex-col gap-[14px]"
+                          className={`bg-white border rounded-[12px] p-[21px] flex flex-col gap-[14px] ${
+                            detailRequest?.id === req.id || declineTarget?.id === req.id
+                              ? 'border-[#18171d]'
+                              : 'border-[#e2e0e6]'
+                          }`}
                         >
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-[10px] min-w-0">
-                              <FanAvatar
-                                name={req.fanName}
-                                initials={req.avatarInitials}
-                                className="size-[28px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5"
-                              />
+                              {showRequestOverlay ? (
+                                <span className="size-[28px] shrink-0 mt-0.5 rounded-full bg-[#f1f0ec] text-[11px] font-semibold text-[#353241] flex items-center justify-center">
+                                  {req.fanName.charAt(0)}
+                                </span>
+                              ) : (
+                                <FanAvatar
+                                  name={req.fanName}
+                                  initials={req.avatarInitials}
+                                  className="size-[28px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5"
+                                />
+                              )}
                               <div className="flex flex-col gap-[4px] min-w-0">
                                 <div className="flex flex-wrap items-center gap-[8px]">
                                   <span className="text-[15px] font-semibold text-[#18171d]">
@@ -339,10 +382,15 @@ export function CallsDashboardPage() {
                             </div>
 
                             {req.conflictNotice && (
-                              <div className="inline-flex items-center gap-[6px] self-start px-[10px] py-[4px] rounded-[6px] bg-[#fafaf8] border border-[#f0eeeb] text-[12px] text-[#5f5f69]">
+                              <div className="inline-flex items-center gap-[6px] self-start text-[11px] text-[#6c6c77]">
                                 <Clock className="size-[11px] shrink-0" />
                                 <span>{req.conflictNotice}</span>
                               </div>
+                            )}
+                            {req.note && (
+                              <p className="text-[11.5px] leading-[16px] text-[#353241]">
+                                “{req.note}”
+                              </p>
                             )}
                           </div>
 
@@ -409,11 +457,17 @@ export function CallsDashboardPage() {
                             </div>
 
                             <div className="flex items-center gap-[10px] min-w-0">
-                              <FanAvatar
-                                name={call.fanName}
-                                initials={call.avatarInitials}
-                                className="size-[26px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0"
-                              />
+                              {showRequestOverlay ? (
+                                <span className="size-[26px] shrink-0 rounded-full bg-[#f1f0ec] text-[11px] font-semibold text-[#353241] flex items-center justify-center">
+                                  {call.fanName.charAt(0)}
+                                </span>
+                              ) : (
+                                <FanAvatar
+                                  name={call.fanName}
+                                  initials={call.avatarInitials}
+                                  className="size-[26px] rounded-full bg-[#e5deeb] text-[#613584] text-[11px] font-semibold flex items-center justify-center shrink-0"
+                                />
+                              )}
                               <div className="flex flex-col gap-[2px] min-w-0">
                                 <span className="text-[14px] font-semibold text-[#18171d] truncate">
                                   {call.fanName}
@@ -613,6 +667,29 @@ export function CallsDashboardPage() {
                 <ChevronRight className="size-[12px]" />
               </button>
             </div>
+
+            {declineTarget && (
+              <div className="bg-white border border-[#e2e0e6] rounded-[12px] p-[16px] flex flex-col gap-[10px]">
+                <h2 className="text-[12px] font-semibold text-[#18171d]">Your booking link</h2>
+                <p className="text-[10px] leading-[14px] text-[#5f5f69]">
+                  One link for everyone — bio, stories, emails, and media kit. Fans and brands can
+                  book from the same page.
+                </p>
+                <div className="flex items-center gap-[7px] rounded-[7px] border border-[#e2e0e6] px-[9px] py-[7px] text-[10px] font-medium text-[#353241]">
+                  <Link2 className="size-[12px] shrink-0 text-[#5f5f69]" />
+                  <span className="truncate">creator.link/{username}</span>
+                </div>
+                <a
+                  href={bookingLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-[5px] text-[10px] font-medium text-[#353241] hover:text-[#18171d]"
+                >
+                  <ExternalLink className="size-[11px]" />
+                  <span>Preview booking page</span>
+                </a>
+              </div>
+            )}
 
           </aside>
         </div>

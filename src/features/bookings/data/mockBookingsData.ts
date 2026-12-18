@@ -28,8 +28,8 @@ export const INITIAL_CALL_REQUESTS: CallRequest[] = [
     respondWithinHours: 22,
     dateLabel: 'Thu, Oct 8',
     timeRangeLabel: '4:00 – 4:30 PM',
-    conflictNotice: '1 other request for this time · the first you accept wins',
-    note: 'Excited to chat about my wellness routine and get feedback on my morning flow.',
+    conflictNotice: '1 other request for this time — the first one you accept gets the slot',
+    note: 'Excited to chat about my wellness routine — first time booking! I’d love tips on building a morning habit.',
     status: 'pending',
   },
   {
@@ -44,7 +44,7 @@ export const INITIAL_CALL_REQUESTS: CallRequest[] = [
     respondWithinHours: 40,
     dateLabel: 'Fri, Oct 9',
     timeRangeLabel: '11:00 – 11:15 AM',
-    note: 'Quick fitness Q&A, following up on your mobility recovery tips.',
+    note: 'Quick fitness Q&A, following up on your last reel.',
     status: 'pending',
   },
 ];
