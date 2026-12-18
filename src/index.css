@@ -54,3 +54,47 @@ button {
 button:disabled {
   cursor: not-allowed;
 }
+
+@media (max-height: 800px) and (min-width: 1024px) {
+  .workspace-sidebar {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .workspace-sidebar__content {
+    gap: 12px;
+  }
+
+  .workspace-sidebar__website {
+    gap: 4px;
+  }
+
+  .workspace-sidebar__website-label,
+  .workspace-sidebar__nav-heading {
+    height: 20px;
+  }
+
+  .workspace-sidebar__website-link {
+    height: 48px;
+  }
+
+  .workspace-sidebar__nav {
+    gap: 8px;
+  }
+
+  .workspace-sidebar__nav-section {
+    gap: 0;
+  }
+
+  .workspace-sidebar__nav-item {
+    height: 36px;
+  }
+
+  .workspace-sidebar__account {
+    padding-top: 8px;
+  }
+
+  .workspace-sidebar__account-button {
+    height: 54px;
+  }
+}

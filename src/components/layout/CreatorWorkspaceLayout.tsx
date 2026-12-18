@@ -95,8 +95,8 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
   };
 
   const renderNavSection = (title: string, items: NavItem[]) => (
-    <div className="flex flex-col gap-[2px]">
-      <div className="h-[26px] px-[10px] flex items-center">
+    <div className="workspace-sidebar__nav-section flex flex-col gap-[2px]">
+      <div className="workspace-sidebar__nav-heading h-[26px] px-[10px] flex items-center">
         <span className="text-[11px] font-semibold tracking-[0.04em] text-[#6c6c77] uppercase">
           {title}
         </span>
@@ -111,7 +111,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
               type="button"
               disabled
               title="Coming soon"
-              className="h-[42px] w-full px-[10px] rounded-[8px] flex items-center justify-between text-[#5f5f69] opacity-75 cursor-not-allowed"
+              className="workspace-sidebar__nav-item h-[44px] w-full px-[10px] rounded-[8px] flex items-center justify-between text-[#5f5f69] opacity-75 cursor-not-allowed"
             >
               <span className="flex items-center gap-[10px]">
                 <Icon className="size-[16px] shrink-0 text-[#5f5f69]" strokeWidth={1.75} />
@@ -132,7 +132,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
             to={item.to}
             onClick={() => setMobileMenuOpen(false)}
             className={({ isActive }) =>
-              `h-[44px] w-full px-[11px] rounded-[8px] flex items-center justify-between transition-colors ${
+              `workspace-sidebar__nav-item h-[44px] w-full px-[11px] rounded-[8px] flex items-center justify-between transition-colors ${
                 isActive
                   ? 'bg-[#f1f0ec] text-[#18171d] font-semibold'
                   : 'text-[#5f5f69] hover:bg-[#fafaf8] hover:text-[#353241] font-medium'
@@ -157,8 +157,8 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
   );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full w-[266px] bg-white border-r border-[#f0eeeb] px-[21px] py-[25px] justify-between select-none">
-      <div className="flex flex-col gap-[20px]">
+    <div className="workspace-sidebar flex min-h-0 h-full w-[266px] flex-col overflow-y-auto bg-white border-r border-[#f0eeeb] px-[21px] py-[25px] select-none">
+      <div className="workspace-sidebar__content flex shrink-0 flex-col gap-[20px]">
         {/* Brand Row */}
         <div className="flex items-center gap-[8px] h-[24px]">
           <span className="size-[24px] rounded-[6px] bg-[#18171d] shrink-0 block" />
@@ -168,8 +168,8 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
         </div>
 
         {/* YOUR WEBSITE Pill */}
-        <div className="flex flex-col gap-[8px]">
-          <div className="h-[26px] flex items-center">
+        <div className="workspace-sidebar__website flex flex-col gap-[8px]">
+          <div className="workspace-sidebar__website-label h-[26px] flex items-center">
             <span className="text-[11px] font-semibold tracking-[0.04em] text-[#6c6c77] uppercase">
               YOUR WEBSITE
             </span>
@@ -181,7 +181,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
               setMobileMenuOpen(false);
               navigate('/onboarding/website');
             }}
-            className="h-[56px] w-full px-[12px] rounded-full border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] transition-colors flex items-center justify-between gap-[10px]"
+            className="workspace-sidebar__website-link h-[56px] w-full px-[12px] rounded-full border border-[#e2e0e6] bg-white hover:bg-[#fafaf8] transition-colors flex items-center justify-between gap-[10px]"
           >
             <span className="flex items-center gap-[10px] min-w-0">
               <span className="size-[32px] rounded-full bg-[#18171d] text-white text-[12px] font-semibold overflow-hidden flex items-center justify-center shrink-0">
@@ -204,7 +204,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
         </div>
 
         {/* Nav Sections */}
-        <nav className="flex flex-col gap-[20px]" aria-label="Creator workspace">
+        <nav className="workspace-sidebar__nav flex flex-col gap-[20px]" aria-label="Creator workspace">
           {renderNavSection('OVERVIEW', OVERVIEW_ITEMS)}
           {renderNavSection('MAIN', MAIN_ITEMS)}
           {renderNavSection('MORE', MORE_ITEMS)}
@@ -212,7 +212,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
       </div>
 
       {/* Bottom Account Block (224x63) */}
-      <div className="relative pt-4">
+      <div className="workspace-sidebar__account relative mt-auto shrink-0 pt-4">
         {accountMenuOpen && (
           <div className="absolute bottom-[70px] left-0 right-0 bg-white border border-[#e2e0e6] rounded-[12px] shadow-[0px_4px_12px_0px_rgba(0,0,0,0.08)] p-1.5 z-20">
             <button
@@ -239,7 +239,7 @@ export function CreatorWorkspaceLayout({ children }: CreatorWorkspaceLayoutProps
         <button
           type="button"
           onClick={() => setAccountMenuOpen((p) => !p)}
-          className="h-[63px] w-full px-[11px] rounded-[12px] hover:bg-[#fafaf8] transition-colors flex items-center justify-between gap-[10px]"
+          className="workspace-sidebar__account-button h-[63px] w-full px-[11px] rounded-[12px] hover:bg-[#fafaf8] transition-colors flex items-center justify-between gap-[10px]"
         >
           <span className="flex items-center gap-[12px] min-w-0">
             <span className="size-[32px] rounded-full bg-[#18171d] text-white text-[12px] font-semibold overflow-hidden flex items-center justify-center shrink-0">
