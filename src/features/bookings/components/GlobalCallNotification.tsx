@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { CallLobbyModal } from './CallLobbyModal';
 import { INITIAL_UPCOMING_CALLS } from '../data/mockBookingsData';
 import type { UpcomingCall } from '../../../types/bookings';
-import { FanAvatar } from './FanAvatar';
 
 export type NotificationMode = 'none' | 'upcoming_10m' | 'live_now';
 
@@ -35,18 +34,16 @@ export function GlobalCallNotification({
         >
           <div className="flex items-start justify-between gap-[12px]">
             <div className="flex items-start gap-[12px] min-w-0">
-              <FanAvatar
-                name={kabirCall.fanName}
-                initials={kabirCall.avatarInitials}
-                className="size-[40px] rounded-full bg-[#f1f0ec] text-[#18171d] text-[15px] font-semibold flex items-center justify-center shrink-0"
-              />
+              <span className="size-[40px] rounded-full bg-[#f1f0ec] text-[#18171d] text-[15px] font-semibold flex items-center justify-center shrink-0">
+                {kabirCall.fanName.charAt(0)}
+              </span>
 
               <div className="flex flex-col gap-[3px] min-w-0">
                 <div className="flex items-center gap-[6px]">
-                  {isLive && <span className="size-[8px] rounded-full bg-[#339933] shrink-0" />}
+                  {isLive && <span className="size-[8px] rounded-full bg-[#e5484d] shrink-0" />}
                   <span
                     className={`text-[11px] font-semibold tracking-[0.04em] uppercase ${
-                      isLive ? 'text-[#339933]' : 'text-[#592eff]'
+                      isLive ? 'text-[#db332e]' : 'text-[#6c6c77]'
                     }`}
                   >
                     {isLive ? 'LIVE NOW' : 'STARTS IN 10 MIN'}
@@ -92,7 +89,11 @@ export function GlobalCallNotification({
                   stage: isLive ? 'live' : 'join_window',
                 })
               }
-              className="h-[35px] rounded-[8px] bg-[#18171d] hover:bg-[#2a2933] text-[13px] font-semibold text-white inline-flex items-center justify-center gap-[6px] transition-colors"
+              className={`h-[35px] rounded-[8px] text-[13px] font-semibold text-white inline-flex items-center justify-center gap-[6px] transition-colors ${
+                isLive
+                  ? 'bg-[#e5484d] hover:bg-[#cf343b]'
+                  : 'bg-[#18171d] hover:bg-[#2a2933]'
+              }`}
             >
               <Video className="size-[14px]" />
               <span>{isLive ? 'Join now' : 'Open lobby'}</span>
