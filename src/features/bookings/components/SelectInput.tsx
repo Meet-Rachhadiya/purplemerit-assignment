@@ -1,21 +1,33 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export interface TimeOption {
+export interface SelectOption {
   value: string;
   disabled?: boolean;
   hint?: string;
 }
 
-interface TimeSelectProps {
+interface SelectInputProps {
   label: string;
   value: string;
-  options: TimeOption[];
-  footerHint?: string;
+  options: SelectOption[];
   onChange: (value: string) => void;
+  footerHint?: string;
+  leadingIcon?: ReactNode;
+  triggerClassName?: string;
+  menuClassName?: string;
 }
 
-export function TimeSelect({ label, value, options, footerHint, onChange }: TimeSelectProps) {
+export function SelectInput({
+  label,
+  value,
+  options,
+  onChange,
+  footerHint,
+  leadingIcon,
+  triggerClassName = 'h-[28px] min-w-[104px]',
+  menuClassName = 'w-[152px]',
+}: SelectInputProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -23,7 +35,6 @@ export function TimeSelect({ label, value, options, footerHint, onChange }: Time
 
   useEffect(() => {
     if (!isOpen) return;
-
     const handlePointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
     };
@@ -33,7 +44,6 @@ export function TimeSelect({ label, value, options, footerHint, onChange }: Time
         triggerRef.current?.focus();
       }
     };
-
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -49,12 +59,10 @@ export function TimeSelect({ label, value, options, footerHint, onChange }: Time
   }, [isOpen, options, value]);
 
   const focusEnabledOption = (current: HTMLElement, direction: 1 | -1) => {
-    const enabledOptions = Array.from(
+    const enabled = Array.from(
       listRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)') ?? []
     );
-    const currentIndex = enabledOptions.indexOf(current as HTMLButtonElement);
-    const next = enabledOptions[currentIndex + direction];
-    next?.focus();
+    enabled[enabled.indexOf(current as HTMLButtonElement) + direction]?.focus();
   };
 
   return (
@@ -72,20 +80,18 @@ export function TimeSelect({ label, value, options, footerHint, onChange }: Time
             setIsOpen(true);
           }
         }}
-        className="h-[28px] min-w-[104px] rounded-[6px] border border-[#d9d7df] bg-white px-[9px] inline-flex items-center justify-between gap-[8px] text-[12.5px] font-medium text-[#18171d] hover:border-[#a6a4ad] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#18171d]"
+        className={`${triggerClassName} rounded-[6px] border border-[#d9d7df] bg-white px-[9px] inline-flex items-center justify-between gap-[8px] text-[12.5px] font-medium text-[#18171d] hover:border-[#a6a4ad] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#18171d]`}
       >
-        <span>{value}</span>
+        <span className="inline-flex min-w-0 items-center gap-[8px]">
+          {leadingIcon}
+          <span className="truncate">{value}</span>
+        </span>
         <ChevronDown className="size-[12px] shrink-0 text-[#5f5f69]" />
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-[calc(100%+4px)] z-40 w-[152px] max-h-[232px] overflow-hidden rounded-[8px] border border-[#e2e0e6] bg-white shadow-[0px_8px_24px_rgba(0,0,0,0.14)]">
-          <div
-            ref={listRef}
-            role="listbox"
-            aria-label={`${label} options`}
-            className="time-select-options max-h-[192px] overflow-y-auto p-[4px]"
-          >
+        <div className={`absolute left-0 top-[calc(100%+4px)] z-40 ${menuClassName} max-h-[232px] overflow-hidden rounded-[8px] border border-[#e2e0e6] bg-white shadow-[0px_8px_24px_rgba(0,0,0,0.14)]`}>
+          <div ref={listRef} role="listbox" aria-label={`${label} options`} className="custom-select-options max-h-[192px] overflow-y-auto p-[4px]">
             {options.map((option) => {
               const selected = option.value === value;
               return (
@@ -101,22 +107,15 @@ export function TimeSelect({ label, value, options, footerHint, onChange }: Time
                     triggerRef.current?.focus();
                   }}
                   onKeyDown={(event) => {
-                    if (event.key === 'ArrowDown') {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                       event.preventDefault();
-                      focusEnabledOption(event.currentTarget, 1);
-                    } else if (event.key === 'ArrowUp') {
-                      event.preventDefault();
-                      focusEnabledOption(event.currentTarget, -1);
+                      focusEnabledOption(event.currentTarget, event.key === 'ArrowDown' ? 1 : -1);
                     } else if (event.key === 'Home' || event.key === 'End') {
                       event.preventDefault();
-                      const enabledOptions = listRef.current?.querySelectorAll<HTMLButtonElement>(
+                      const enabled = listRef.current?.querySelectorAll<HTMLButtonElement>(
                         '[role="option"]:not(:disabled)'
                       );
-                      const target =
-                        event.key === 'Home'
-                          ? enabledOptions?.[0]
-                          : enabledOptions?.[enabledOptions.length - 1];
-                      target?.focus();
+                      (event.key === 'Home' ? enabled?.[0] : enabled?.[enabled.length - 1])?.focus();
                     }
                   }}
                   className={`h-[32px] w-full rounded-[5px] px-[8px] inline-flex items-center justify-between text-left text-[12.5px] transition-colors ${
@@ -136,11 +135,7 @@ export function TimeSelect({ label, value, options, footerHint, onChange }: Time
               );
             })}
           </div>
-          {footerHint && (
-            <div className="border-t border-[#f0eeeb] px-[8px] py-[6px] text-[10px] leading-[13px] text-[#92919a]">
-              {footerHint}
-            </div>
-          )}
+          {footerHint && <div className="border-t border-[#f0eeeb] px-[8px] py-[6px] text-[10px] leading-[13px] text-[#92919a]">{footerHint}</div>}
         </div>
       )}
     </div>

@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Check,
-  ChevronDown,
   Globe,
   Plus,
   Shield,
@@ -21,7 +20,7 @@ import type {
 } from '../../../types/bookings';
 import { AddTimeOffModal } from '../components/AddTimeOffModal';
 import { CopyHoursPopover } from '../components/CopyHoursPopover';
-import { TimeSelect } from '../components/TimeSelect';
+import { SelectInput } from '../components/SelectInput';
 import { UnsavedChangesModal } from '../components/UnsavedChangesModal';
 import {
   INITIAL_PRICING,
@@ -248,23 +247,20 @@ export function AvailabilityPage() {
 
           <div className="flex flex-wrap items-center gap-[12px]">
             {/* Timezone Selector */}
-            <div className="relative h-[39px] border border-[#e2e0e6] rounded-[8px] bg-white px-[12px] flex items-center gap-[8px]">
-              <Globe className="size-[14px] text-[#5f5f69] shrink-0" />
-              <select
-                aria-label="Timezone"
-                value={timezone}
-                onChange={(e) => {
-                  setTimezone(e.target.value);
-                  setIsDirty(true);
-                }}
-                className="appearance-none bg-transparent pr-5 text-[13px] font-medium text-[#18171d] outline-none cursor-pointer"
-              >
-                <option value="Asia/Kolkata (IST)">Asia/Kolkata (IST)</option>
-                <option value="America/New_York (EST)">America/New_York (EST)</option>
-                <option value="Europe/London (GMT)">Europe/London (GMT)</option>
-              </select>
-              <ChevronDown className="size-[12px] text-[#5f5f69] pointer-events-none absolute right-[12px]" />
-            </div>
+            <SelectInput
+              label="Timezone"
+              value={timezone}
+              onChange={(nextTimezone) => {
+                setTimezone(nextTimezone);
+                setIsDirty(true);
+              }}
+              options={['Asia/Kolkata (IST)', 'America/New_York (EST)', 'Europe/London (GMT)'].map(
+                (value) => ({ value })
+              )}
+              leadingIcon={<Globe className="size-[14px] shrink-0 text-[#5f5f69]" />}
+              triggerClassName="h-[39px] min-w-[244px]"
+              menuClassName="w-[244px]"
+            />
 
             {/* Save Button (C40: Save changes / Saving…) */}
             <button
@@ -368,7 +364,7 @@ export function AvailabilityPage() {
 
                       {addingDay === item.day ? (
                         <div className="flex flex-wrap items-center gap-[6px] rounded-[8px] border border-[#e2e0e6] bg-[#f1f0ec] px-[6px] py-[4px]">
-                          <TimeSelect
+                          <SelectInput
                             label="Start time"
                             value={newStart}
                             onChange={(nextStart) => {
@@ -386,7 +382,7 @@ export function AvailabilityPage() {
                             footerHint="Times already in your hours are greyed out."
                           />
                           <span className="text-[12px] text-[#6c6c77]">–</span>
-                          <TimeSelect
+                          <SelectInput
                             label="End time"
                             value={newEnd}
                             onChange={setNewEnd}
@@ -538,53 +534,47 @@ export function AvailabilityPage() {
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] text-[#353241]">Break between calls</span>
-                  <select
-                    aria-label="Break between calls"
+                  <SelectInput
+                    label="Break between calls"
                     value={rules.breakMinutes}
-                    onChange={(e) => {
-                      setRules((r) => ({ ...r, breakMinutes: e.target.value }));
+                    onChange={(value) => {
+                      setRules((r) => ({ ...r, breakMinutes: value }));
                       setIsDirty(true);
                     }}
-                    className="h-[31px] px-[10px] rounded-[6px] border border-[#e2e0e6] bg-white text-[13px] font-medium text-[#18171d]"
-                  >
-                    <option value="5 min">5 min</option>
-                    <option value="15 min">15 min</option>
-                    <option value="30 min">30 min</option>
-                  </select>
+                    options={['5 min', '15 min', '30 min'].map((value) => ({ value }))}
+                    triggerClassName="h-[31px] min-w-[92px]"
+                    menuClassName="w-[120px]"
+                  />
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] text-[#353241]">Notice before a booking</span>
-                  <select
-                    aria-label="Notice before a booking"
+                  <SelectInput
+                    label="Notice before a booking"
                     value={rules.noticeHours}
-                    onChange={(e) => {
-                      setRules((r) => ({ ...r, noticeHours: e.target.value }));
+                    onChange={(value) => {
+                      setRules((r) => ({ ...r, noticeHours: value }));
                       setIsDirty(true);
                     }}
-                    className="h-[31px] px-[10px] rounded-[6px] border border-[#e2e0e6] bg-white text-[13px] font-medium text-[#18171d]"
-                  >
-                    <option value="6 hours">6 hours</option>
-                    <option value="12 hours">12 hours</option>
-                    <option value="24 hours">24 hours</option>
-                  </select>
+                    options={['6 hours', '12 hours', '24 hours'].map((value) => ({ value }))}
+                    triggerClassName="h-[31px] min-w-[112px]"
+                    menuClassName="w-[132px]"
+                  />
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] text-[#353241]">Book up to</span>
-                  <select
-                    aria-label="Book up to"
+                  <SelectInput
+                    label="Book up to"
                     value={rules.bookAheadDays}
-                    onChange={(e) => {
-                      setRules((r) => ({ ...r, bookAheadDays: e.target.value }));
+                    onChange={(value) => {
+                      setRules((r) => ({ ...r, bookAheadDays: value }));
                       setIsDirty(true);
                     }}
-                    className="h-[31px] px-[10px] rounded-[6px] border border-[#e2e0e6] bg-white text-[13px] font-medium text-[#18171d]"
-                  >
-                    <option value="14 days ahead">14 days ahead</option>
-                    <option value="30 days ahead">30 days ahead</option>
-                    <option value="60 days ahead">60 days ahead</option>
-                  </select>
+                    options={['14 days ahead', '30 days ahead', '60 days ahead'].map((value) => ({ value }))}
+                    triggerClassName="h-[31px] min-w-[132px]"
+                    menuClassName="w-[150px]"
+                  />
                 </div>
 
                 <button
